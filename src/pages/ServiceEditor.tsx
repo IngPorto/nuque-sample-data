@@ -141,7 +141,7 @@ export default function ServiceEditor() {
           <button className="btn btn-primary btn-sm" onClick={publish} disabled={!online || save === 'saving' || save === 'error' || (published && !hasUnpublished)} title={!online || save === 'error' ? L('Sin conexión confirmada: espera a que se guarde', 'Connection not confirmed: wait until it saves') : published && !hasUnpublished ? L('No hay cambios sin publicar', 'No unpublished changes') : undefined}>
             {!published ? L('Publicar', 'Publish') : hasUnpublished ? L('Publicar cambios', 'Publish changes') : L('Publicado', 'Published')}
           </button>
-          {published && <button className="btn btn-ghost btn-sm hide-sm" onClick={() => setConfirmUnpublish(true)}>{L('Retirar', 'Unpublish')}</button>}
+          {published && <button className="btn btn-ghost btn-sm hide-sm" disabled={!online || save === 'error'} onClick={() => setConfirmUnpublish(true)}>{L('Retirar', 'Unpublish')}</button>}
         </div>
       </div>
 
@@ -184,7 +184,13 @@ export default function ServiceEditor() {
       <ConfirmDialog open={confirmUnpublish} title={L('¿Retirar la publicación?', 'Unpublish?')} confirmLabel={L('Retirar', 'Unpublish')} danger
         message={L('El enlace público dejará de funcionar. Tus bloques no se borran y puedes volver a publicar cuando quieras.', 'The public link will stop working. Your blocks are not deleted and you can publish again whenever you want.')}
         onCancel={() => setConfirmUnpublish(false)}
-        onConfirm={async () => { setConfirmUnpublish(false); await unpublishService(service); toast(L('Publicación retirada.', 'Unpublished.')) }} />
+        onConfirm={async () => {
+          setConfirmUnpublish(false)
+          await unpublishService(service)
+          toast(L('Publicación retirada.', 'Unpublished.'))
+          // el botón «Retirar» desaparece: el foco pasa a «Publicar», que ocupa su lugar
+          requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.workbench-actions .btn-primary')?.focus()))
+        }} />
     </div>
   )
 }

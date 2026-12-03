@@ -17,7 +17,10 @@ export function useMyProgress() {
     if (!ready) return
     if (!user) { setProgress({}); return }
     setProgress(null)
-    return watchProgress(user.uid, setProgress, () => setProgress({}))
+    // Sin respuesta del servidor (sin conexión) se muestra la ruta igual, sin estados, en vez de cargar sin fin.
+    const t = window.setTimeout(() => setProgress(p => p ?? {}), 6000)
+    const stop = watchProgress(user.uid, p => { clearTimeout(t); setProgress(p) }, () => setProgress({}))
+    return () => { clearTimeout(t); stop() }
   }, [user, ready])
   return progress
 }

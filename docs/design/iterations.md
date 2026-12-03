@@ -469,3 +469,83 @@ Ronda pedida por el usuario para verificar las correcciones de la ronda 4. Recor
   - **Consejo del ciclo:** dice «si el valor inicial resulta mayor que el final».
   - **«Reintentar ahora»:** muestra «Reintentando…» y avisa si sigue sin conexión.
   - **Aviso de progreso pendiente en móvil:** más compacto, con el texto largo oculto bajo 640 px.
+
+## Ronda 6 · crítico (verificación)
+Ronda pedida por el usuario para verificar las correcciones de la ronda 5. Recorrí la app en Chrome (127.0.0.1:5200, emuladores recién vaciados) con la cuenta Google simulada `critic6.teacher@example.com` (uid `SX4ryWTx…`).
+- **Datos de prueba creados:** «Proyecto ronda seis» (`pe0dacdd…`) con el servicio vacío «Contar letras» (`s43c1f06…`, creado desde la UI), y dos servicios escritos por REST con el programa del ciclo: «Contar letras (ciclo)» (`sr6loop…01`) y «Para publicar» (`sr6pub…02`, queda publicado). Además, el grupo «Grupo ronda seis» (`gf251861…`, código `N3X979`) y progreso en `hola-mundo` (resuelto) y `saludo` (en curso).
+- **Sin conexión:** bloqueé en la página el XHR y el fetch hacia `:8080`, sobrescribí `navigator.onLine` y disparé `offline`/`online`. En el iframe de 390 px apliqué el bloqueo antes de que arrancara Firestore.
+- **Ventana:** `resize_window` no cambia `innerWidth`, así que medí 390, 768, 1024 y 1440 px con iframes.
+- **Barrido:** 17 rutas × 4 anchos × ES y EN (136 cargas) con el script de contraste, más los estados: reto fallido, reto con pista, reto resuelto (ES y EN), consejos del editor, diálogo «¿Retirar la publicación?» y aviso de progreso pendiente.
+
+**Puntaje: 86/100 → RECHAZADA** (0 P0, 1 P1 nuevo: una regresión de la corrección del foco).
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 3,5/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3,5/4 | B2 Paleta | 5,5/6 |
+| H3 Control | 3,5/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 3,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 3,5/4 | C1 Contraste | 8/8 |
+| H6 Reconocer | 3,5/4 | C2 Botones | 5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 5,5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 4/6 |
+| H9 Errores | 3,5/4 | C5 Estados | 3,5/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### Verificación de lo declarado como corregido
+| Corrección | Resultado | Evidencia |
+|---|---|---|
+| P1: abrir un servicio no lo marca ni lo escribe | **Verificado** | **22 aperturas en iframes**, muestreando cada 100 ms:<ul><li>9 cargas seguidas alternando el servicio con bloques, el vacío y el que se publicó después;</li><li>4 cargas con cambio ES→EN→ES→EN→ES, que reinyecta Blockly;</li><li>5 aperturas de retos con progreso guardado (`saludo` ×4, `hola-mundo`);</li><li>4 aperturas más del servicio publicado durante las pruebas de foco.</li></ul>El estado queda siempre en «Guardado»/«Saved», con «Guardar» desactivado. El `updateTime` no cambia (`sr6loop` sigue en `17:06:38.199732Z`, `s43c1f` en `17:06:08.014067Z` y `progress/saludo` en `17:11:48.878628Z`).<br>**Las ediciones reales sí escriben:**<ul><li>arrastrar «responder con» fuera de la pila: «Cambios sin guardar» → «Guardado» y `updateTime` `17:09:04` → `17:09:27`;</li><li>Ctrl+Z: «Cambios sin guardar» → «Guardando…» → «Guardado», `17:09:36`, y vuelve a «Publicado» desactivado porque coincide con lo publicado;</li><li>cambiar el texto del campo `palabra` → `texto`: escribe a las `17:09:47`;</li><li>borrar «añadir 1 a i» con Supr: escribe a las `17:09:52`.</li></ul> |
+| P2: conteo de pilas anunciado | **Verificado** | Al abrir, el editor anuncia «1 pila de bloques» con el ciclo y «0 pilas de bloques» con el servicio vacío; en EN, «1 stack of blocks». Al sacar un bloque pasa a «2 pilas de bloques» y con Ctrl+Z vuelve a «1». El reto `saludo` abre con «2 pilas de bloques», igual que en pantalla. |
+| P2: foco al cerrar el diálogo de publicar | **Parcial** | Esc → `MAIN#contenido` ✔. X → `MAIN#contenido` ✔. «Retirar publicación» desde el diálogo y luego confirmar → `MAIN#contenido` ✔.<br>**«Retirar» de la cabecera y confirmar → `BODY`**, tanto con clic como con teclado (Tab y Enter). Secuencia con teclado: el foco queda en `BUTTON Retirar` (el de la cabecera, que todavía existe en el cuadro siguiente) y pasa a `BODY` al llegar la instantánea sin publicar. Con clic, en 1,5 s solo se ve `BODY`. Es el mismo caso de la ronda 5.<br>**Además, la corrección creó un P1** (ver abajo). |
+| P3: zoom mínimo al abrir a 390 px | Parcial | `translate(92, 134) scale(0.55)`: el texto de los bloques pasa de 6,7 a unos 8 px (cuadro de texto de 10 px). Sigue siendo chico, pero se lee. El programa no cabe:<ul><li>empieza en x=114, debajo del cajón (borde derecho en 118), y se ve «stablecer»;</li><li>termina en x=376, más allá del área (373);</li><li>el control «centrar» sigue encima de «contar con».</li></ul> |
+| P3: texto del consejo del ciclo | Verificado | «…Y si el valor inicial resulta mayor que el final, cuenta hacia atrás…». El ícono mide 18 × 18 px. |
+| P3: «Reintentar ahora» sin conexión | Verificado | Al pulsarlo pasa en menos de 60 ms a «Reintentando…» (desactivado). Unos 4 s después vuelve a «Reintentar ahora» con el aviso «Todavía sin conexión. Se reintentará solo.», que dura unos 5,6 s. |
+| P3: aviso pendiente compacto a 390 px | Verificado | El aviso mide 49 px de alto (antes 132): «Progreso sin guardar (1 reto).» + «Reintentar ahora». No hay desborde horizontal y el contraste da 0 fallos. |
+
+**Regresiones de las rondas 4 y 5:**
+- **`/unirse` en frío:** sin regresión. 8 iframes (`N3X979` y `n3x979`) y 2 navegaciones de la pestaña. Todas muestran «Este grupo es tuyo» en cada muestra (`TTTTTTTTTTTTTT`), con la sesión `critic6`. El emulador de Auth tiene 1 usuario y 0 anónimos.
+- **Cola de progreso sin conexión:** sin regresión.
+  - `hola-mundo` se resolvió sin red. Al reconectar, el aviso se va en 1,17 s, la cola queda `{}` y el servidor dice `solved`, `attempts 1`, `solvedAt`.
+  - En `saludo`, una comprobación fallida sin red seguida de «Aprender» en las migas: el aviso se mantiene en `/aprender`. Al reconectar, el servidor queda `started`, `attempts 1`, `failed 1` y la cola `{}`; el aviso tardó más de 8 s en irse (no medí el tiempo exacto).
+  - Un iframe abierto sin red a 390 px muestra el aviso compacto. El reto queda en «Preparando el reto…» y, a los 16 s, en el estado de error «No se pudo cargar tu progreso… Reintentar» (correcto).
+
+**Barrido de regresión:**
+- 136 cargas con 0 fallos de contraste y 0 desbordes horizontales. Lo único fuera son los 40 textos sobre el degradado de la portada, que no se pueden medir y ya se revisaron a mano.
+- Los estados extra (reto fallido, reto con pista, reto resuelto en ES y EN, consejos, diálogo de retirar en EN) también dan 0 fallos.
+- Consola: 0 errores; solo las advertencias de React Router.
+
+### P1
+1. **El diálogo de confirmación abierto desde el diálogo de publicar no tiene el foco** · editor, «Publicar» → «Retirar publicación» (regresión de la corrección de la ronda 5).
+   - **Qué pasa:** con teclado, Shift+Tab ×2 hasta «Retirar publicación» y Enter. Se abre «¿Retirar la publicación?», pero `activeElement` es `MAIN#contenido`, fuera del diálogo (`closest('[role=dialog]') = false`).
+   - El primer Tab lleva a «Mis proyectos» (las migas, **detrás** del modal) y el tercero a «Ajustes». Con un clic de JS pasa lo mismo: a los 400 ms el foco está en `MAIN`.
+   - **Causa:** `Dialog` (`src/components/ui.tsx`, función de limpieza) mueve el foco en un `requestAnimationFrame`. El diálogo de publicar se cierra en el mismo render en que se abre el de confirmación. Ese rAF corre *después* de que el confirm puso el foco en «Cancelar» y se lo quita: como el origen era `BODY`, lo manda a `#contenido`.
+   - **Criterio:** C4 (los diálogos atrapan el foco) y `aria-modal` incumplido.
+   - **Se espera:** que el rAF de restauración no actúe si el foco ya está dentro de otro `[role=dialog]` (o si `document.activeElement` ya no es `BODY` ni está dentro del diálogo que se cerró), o que el diálogo abierto vuelva a enfocar su `[data-autofocus]` en un rAF.
+
+### P2
+- **Foco a `BODY` tras confirmar «Retirar» desde la cabecera.** Ver la tabla. El rAF encuentra el botón «Retirar» de la cabecera todavía «usable», porque `unpublishService` aún no terminó; el botón desaparece después.
+  - Se espera mover el foco **después** de `await unpublishService()` (por ejemplo, al botón «Publicar» que lo reemplaza) o vigilar con un `MutationObserver`/efecto que el destino siga conectado (C4).
+
+### P3
+- **A 390 px, el programa del ciclo abre recortado por los dos lados** (4 px bajo el cajón y 3 px pasado el borde derecho), con «centrar» encima de «contar con». Se espera alinear el ajuste al borde izquierdo del área visible (después del cajón) cuando el programa no cabe a 0,55.
+- **A 1024 px en ES, con un correo largo, la píldora de la cuenta toca el borde derecho** (header 1008 px con `clientWidth` 1007): no queda margen junto a la barra de desplazamiento.
+- **Un bloque de valor suelto no genera consejo.** En `saludo`, con «parámetro nombre de la URL» suelto y «responder con "Hola"», los consejos dicen «Sin consejos por ahora: el servicio responde y no hay bloques incompletos», aunque las 2 pruebas fallan.
+- **Sin conexión, `/aprender` sigue mostrando «Cargando tu progreso…»** tras navegar desde un reto, y «Hola, mundo» (resuelto) aparece sin su estado.
+- «Retirar» sigue activo en «Sin confirmar».
+- Siguen los P3 anteriores: «1 fallidas», «Ver la solución» después de verla, el contador n/80 sin `aria-describedby`, y «Exportar CSV» activo en un grupo sin estudiantes.
+
+### Próxima vez
+- Abrir y cerrar diálogos anidados con teclado (publicar → retirar, cuenta → borrar datos).
+- Retirar con la red lenta.
+- El editor entre 640 y 768 px: a 662 px el área de bloques mide unos 215 px.
+
+## Ronda 6 · correcciones (verificadas por el autor contra los emuladores)
+- **P1, confirmación anidada sin foco.** Al cerrarse un diálogo, el foco ya no se mueve si otro diálogo está abierto o ya lo tiene. Verificado: «Publicar» → «Retirar publicación» deja el foco en «Cancelar», dentro de la confirmación.
+- **P2, foco tras retirar desde la cabecera.** Al terminar de retirar, el foco pasa al botón «Publicar» que reemplaza a «Retirar». Verificado tanto desde el diálogo como desde la cabecera: el foco queda en «Publicar».
+- **P3:**
+  - **Zoom a 390 px:** si el zoom mínimo (0,55) no deja ver el programa entero, se muestra su comienzo a 16 px del borde en lugar del centro recortado. Verificado: el bloque empieza a la derecha del cajón y bajo la cabecera del área.
+  - **Bloque de valor suelto:** consejo nuevo `loose-value`.
+  - **«Aprender» sin conexión:** a los 6 s muestra la ruta sin estados, en vez de quedarse en «Cargando…».
+  - **«Retirar» en la cabecera:** deshabilitado sin conexión o sin confirmar.
+  - **Tabla del docente:** «1 fallida» (plurales).
+  - **Cuenta en la cabecera:** el nombre o correo se recorta con «…» a 18 caracteres.

@@ -82,8 +82,15 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
       ws.zoomToFit()
       ws.setScale(ws.scale * 0.8) // margen: que no quede debajo de los controles de zoom ni de la papelera
       if (ws.scale > 0.9) ws.setScale(0.9)
-      if (ws.scale < 0.55) ws.setScale(0.55) // por debajo el texto de los bloques es ilegible; mejor desplazar
+      const clamped = ws.scale < 0.55
+      if (clamped) ws.setScale(0.55) // por debajo el texto de los bloques es ilegible; mejor desplazar
       ws.scrollCenter()
+      if (clamped) {
+        // no cabe entero: se muestra su comienzo (arriba a la izquierda) con margen, en vez del centro recortado
+        // en Blockly la posición en pantalla es bloque × escala + scroll: se deja el comienzo a 16 px del borde
+        const box = ws.getBlocksBoundingBox()
+        ws.scroll(16 - box.left * ws.scale, 16 - box.top * ws.scale)
+      }
     })
     readyRef.current?.(ws)
     return () => {

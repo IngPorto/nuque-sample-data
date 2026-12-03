@@ -107,6 +107,8 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
       document.body.style.overflow = prevOverflow
       // Se decide en el siguiente cuadro: la acción del diálogo puede quitar o deshabilitar el botón que lo abrió.
       requestAnimationFrame(() => {
+        // Si la acción abrió otro diálogo (p. ej. «Retirar publicación» → confirmación), el foco es suyo.
+        if (document.activeElement?.closest('[role="dialog"]') || document.querySelector('[role="dialog"][aria-modal="true"]')) return
         const usable = previous && previous !== document.body && previous.isConnected && !(previous as HTMLButtonElement).disabled && previous.offsetParent !== null
         const target = usable ? previous : document.getElementById('contenido')
         target?.focus?.()

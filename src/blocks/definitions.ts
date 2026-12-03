@@ -106,7 +106,7 @@ export function collectInputs(ws: Blockly.Workspace): { query: string[]; body: s
 }
 
 // ───────── análisis estático: buenas prácticas ─────────
-export type AdviceCode = 'empty' | 'loop-var-modified' | 'loop-direction' | 'no-response' | 'several-stacks' | 'missing-value' | 'unchecked-param' | 'status-after-send'
+export type AdviceCode = 'empty' | 'loose-value' | 'loop-var-modified' | 'loop-direction' | 'no-response' | 'several-stacks' | 'missing-value' | 'unchecked-param' | 'status-after-send'
 export interface Advice { code: AdviceCode; blockId?: string; detail?: { from: string; to: string } }
 
 const RESPONDERS = ['nq_send', 'nq_json', 'nq_redirect']
@@ -116,6 +116,8 @@ export function analyze(ws: Blockly.Workspace): Advice[] {
   const all = ws.getAllBlocks(false).filter(b => b.isEnabled())
   if (!all.length) return [{ code: 'empty' }]
   if (!all.some(b => RESPONDERS.includes(b.type))) out.push({ code: 'no-response' })
+  const loose = ws.getTopBlocks(false).find(b => b.isEnabled() && b.outputConnection && !b.isShadow())
+  if (loose) out.push({ code: 'loose-value', blockId: loose.id })
   const stacks = ws.getTopBlocks(false).filter(b => b.isEnabled() && !b.outputConnection)
   if (stacks.length > 1) out.push({ code: 'several-stacks', blockId: stacks[1].id })
   for (const b of all) {

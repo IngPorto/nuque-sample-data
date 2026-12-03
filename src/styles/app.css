@@ -396,3 +396,5 @@ main > .footer { margin-top: auto; }
 .pending-banner { position: sticky; top: var(--header-h); z-index: 25; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: var(--sun-tint); border-bottom: 1px solid #ecd58f; color: #4f3b00; font-size: .9rem; text-align: center; }
 .advice li > svg { flex: none; margin-top: 2px; }
 @media (max-width: 640px) { .pending-banner { padding: 6px 12px; gap: 8px; font-size: .85rem; } }
+/* ronda 6: correos largos no empujan la cabecera */
+.account-btn .account-name { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

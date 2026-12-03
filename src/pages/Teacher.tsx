@@ -169,7 +169,7 @@ export function TeacherGroup() {
                       if (p.status === 'solved') return (
                         <td key={c.id} className="cell-solved">{L('Resuelto', 'Solved')}<div className="small" style={{ fontWeight: 400 }}>{duration(p.timeMs, lang)} · {L(`${p.attempts} comprob.`, `${p.attempts} checks`)}{p.hints % 4 ? ` · ${L(`${p.hints % 4} pistas`, `${p.hints % 4} hints`)}` : ''}{p.hints >= 4 ? ` · ${L('vio la solución', 'saw solution')}` : ''}</div></td>
                       )
-                      return <td key={c.id} className="cell-started">{L('En curso', 'In progress')}<div className="small" style={{ fontWeight: 400 }}>{L(`${p.failed} fallidas`, `${p.failed} failed`)}{p.hints >= 4 ? ` · ${L('vio la solución', 'saw solution')}` : ''}</div></td>
+                      return <td key={c.id} className="cell-started">{L('En curso', 'In progress')}<div className="small" style={{ fontWeight: 400 }}>{count(p.failed, L('fallida', 'failed'), L('fallidas', 'failed'))}{p.hints >= 4 ? ` · ${L('vio la solución', 'saw solution')}` : ''}</div></td>
                     })}
                     <td><button className="btn btn-ghost btn-sm" onClick={() => setRemoving(m)}>{L('Retirar', 'Remove')}</button></td>
                   </tr>
