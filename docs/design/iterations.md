@@ -387,3 +387,85 @@ Ronda extra pedida por el usuario para verificar las correcciones posteriores a 
 - **Seguridad (alerta de GitHub):**
   - la configuración de Firebase sale del código (`.env.production`);
   - la clave queda restringida por referente HTTP en Google Cloud (ADR-0005).
+
+## Ronda 5 · crítico (verificación)
+Ronda pedida por el usuario para verificar las correcciones de la ronda 4. Recorrí la app en Chrome (127.0.0.1:5200, emuladores) con la cuenta Google simulada `critic5.teacher@example.com` (uid `dZWnZmPx…`).
+- **Sin conexión:** bloqueé en la página el XHR y el fetch hacia `:8080` y sobrescribí `navigator.onLine`; en unas pruebas disparé `offline`/`online` y en otras solo bloqueé las peticiones. Leí los documentos con la REST del emulador.
+- **Ventana:** medí 390, 768, 1024 y 1440 px con iframes.
+- **Barrido:** 16 rutas × 4 anchos × ES y EN (128 cargas) con `contrast-audit.js`, más el reto con el aviso de progreso pendiente a 390 px.
+- **Datos de prueba creados:** grupo «Grupo ronda cinco» (`gba2866d…`, código `RDRHJH`), «Proyecto ronda cinco» (`p42fc202a…`) y el servicio «Contar letras» (`sb9e216f…`), con el programa del ciclo escrito por REST. Quedó retirado.
+
+**Puntaje: 87/100 → RECHAZADA** (0 P0, 1 P1 nuevo, que es una regresión de la propia corrección de la ronda 4).
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 3/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3,5/4 | B2 Paleta | 5,5/6 |
+| H3 Control | 3,5/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 3,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 3,5/4 | C1 Contraste | 8/8 |
+| H6 Reconocer | 3,5/4 | C2 Botones | 5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 5,5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 5/6 |
+| H9 Errores | 3,5/4 | C5 Estados | 3,5/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### Verificación de lo declarado como corregido
+| Corrección | Resultado | Evidencia |
+|---|---|---|
+| P0: `/unirse/:código` en frío | **Verificado** | 20 cargas en frío con la sesión del dueño: 12 iframes, 3 navegaciones de la pestaña (incluida `/unirse/rdrhjh` en minúsculas), 4 pestañas nuevas y 1 recarga. Todas muestran «Este grupo es tuyo»; el muestreo cada 250 ms da `TTTTTTTTTTTT` (nunca aparece el formulario). El emulador de Auth tiene 1 usuario y 0 anónimos antes, durante y al final. |
+| P1: progreso sin conexión al navegar | **Verificado** | `hola-mundo` empezaba en `started` (`attempts 3`). Sin red, «Comprobar» → el aviso aparece a los 93 ms → «Siguiente reto» (`/aprender/saludo`, aviso y `beforeunload` `defaultPrevented=true`) → «Aprender» → «Mis proyectos» (aviso en las tres). Al reconectar, el aviso se va en menos de 300 ms y el documento queda `solved`, `attempts 4`, `solvedAt`; la cola queda `{}`. |
+| Aviso en línea sin parpadeo | Verificado | Durante un guardado normal en línea, el `MutationObserver` no registró ningún aviso. |
+| Cola en `localStorage` tras recargar | Verificado (con límite) | `saludo` se resolvió sin red y quedó en `nuque-pending-progress`; el servidor seguía en `started`. Una carga en frío nueva leyó la cola y la vació en menos de 250 ms, y `saludo` pasó a `solved`. Una recarga real de la misma pestaña quedó bloqueada por el `beforeunload` (correcto). No se puede simular una recarga *sin red*, porque el bloqueo se hace dentro de la página. |
+| Red caída sin evento `offline` | Verificado | Con solo las peticiones bloqueadas, el aviso apareció unos 2–3 s después de «Comprobar» (1,5 s más el tic de 1 s). Al desbloquear sin evento, el reintento de 15 s lo guardó a los 7,7 s. |
+| «Publicar»/«Guardar» en «Sin confirmar» | Verificado | 254 ms «Cambios sin guardar» → 2,0 s «Guardando…» → 12,1 s «Sin confirmar…»: Guardar `off`, Publicar cambios `off` con `title` «Sin conexión confirmada…». Al volver la red pasa a «Guardado» y Publicar se vuelve a activar. «Retirar» sigue activo. |
+| Foco al cerrar el diálogo de publicar | **Parcial** | Esc → `MAIN#contenido` ✔. X → `MAIN#contenido` ✔. **Tras confirmar «Retirar» el foco sigue en `BODY`**, tanto con clic como con teclado: el foco vuelve primero al botón «Retirar» de la cabecera, y ese botón desaparece cuando el servicio deja de estar publicado. |
+| Zoom al abrir a 390 px | Verificado (P3) | El programa del ciclo cabe entero (`scale(0.4)`) y ya no se corta. Pero el texto de los bloques mide 6,7 px, ilegible, y el control «centrar» queda encima de la barra inferior de «contar con». |
+| Texto de `loop-direction` | Verificado | Dice: «“contar con” pasa por todos los números desde 0 hasta tamano, incluidos los dos extremos (vueltas: tamano + 1)…». Ya no menciona el JavaScript. Detalle de redacción (P3): «Si 0 termina siendo mayor que tamano». |
+| Ícono de los consejos | Verificado | El SVG mide 17,99 × 17,99 px. |
+| Zoom de Blockly en español | Verificado | «Alejar», «Acercar», «Restablecer el zoom». |
+| Conteo de pilas anunciado | **No verificado** | Al abrir el editor y el reto `saludo`, `rect.blocklyWorkspaceSelectionRing` sigue anunciando «0 pilas de bloques» con 1 pila en pantalla (3 cargas). Solo se corrige («1 pila de bloques») después de editar. Además, el cambio que lo intentaba causó el P1 de abajo. |
+
+### P1
+1. **Abrir un servicio lo marca como modificado y lo guarda, aunque no se toque nada** · `/proyectos/:pid/servicios/:sid` (regresión de la corrección de la ronda 4).
+   - **Qué se ve:** en cada carga (6 de 6), el estado pasa de «Guardado» a «Cambios sin guardar» a los ~0,4 s y vuelve a «Guardado» a los ~2,5 s. Durante ese lapso «Publicar» se desactiva.
+   - **En una de las 6 cargas, con la red sana,** el estado llegó a «Sin confirmar: revisa tu conexión y no cierres la pestaña» antes de volver a «Guardado».
+   - **Escritura en el servidor:** solo con abrir el editor, `updatedAt` del servicio pasó de `…334370` a `…353372` (REST del emulador). Abrir un servicio lo reordena como «reciente».
+   - **Contraste:** el barrido EN captó «Publish» con 2,46 / 3,59 / 3,81 : 1 justo en esa transición.
+   - **Causa:** `BlocklyEditor.tsx` deja los eventos activos durante la carga y los ignora con `setTimeout(() => { loading = false }, 0)`, pero los eventos de la carga llegan después de ese temporizador.
+   - **Criterio:** H1, estado inconsistente con el sistema.
+   - **Se espera:** que abrir no cambie el estado ni escriba. Por ejemplo, comparar el `workspace` serializado con el guardado antes de marcar el servicio como modificado, o limpiar la marca de carga solo después de que llegue el último evento de la carga (no con un `setTimeout(0)`), y luego actualizar el anuncio ARIA.
+
+### P2
+- **Foco a `BODY` tras confirmar «Retirar»** (ver la tabla). Se espera que, cuando el origen desaparece *después* de cerrar el diálogo, el foco vaya a `#contenido` o al botón «Publicar» que lo reemplaza (C4).
+- **«0 pilas de bloques» al abrir** el editor y los retos, con una pila en pantalla (B4/H2).
+
+### P3
+- A 390 px, el zoom de ajuste deja el texto de los bloques en 6,7 px, y el control «centrar» se superpone al ciclo.
+- «Reintentar ahora» sin conexión no da ninguna respuesta (ni «Reintentando…» ni un mensaje).
+- A 390 px, el aviso de progreso pendiente mide 132 px de alto y le quita ese espacio al área de bloques del reto.
+- Sin conexión, `/aprender` mostraba «Cargando tu progreso…» a los 1,5 s, aunque el progreso pendiente está en la cola local.
+- «Retirar» sigue activo en «Sin confirmar».
+- Siguen los P3 de la ronda 4 que no se tocaron: «1 fallidas», «Ver la solución» después de verla, «Empezar el primer reto» con retos en curso y el contador n/80 sin `aria-describedby`.
+
+**Barrido de regresión:**
+- 128 cargas sin desbordes horizontales y con 0 fallos de contraste estáticos. Lo único fuera es la transición del P1 y el degradado de la portada, que no se puede medir y ya se revisó a mano.
+- El aviso pendiente a 390 px: 0 fallos.
+- Consola: 0 errores ni `Maximum update depth`; el aviso no causa bucles de render. Solo hay advertencias de React Router y de Firestore sin red (esperadas).
+
+### Próxima vez
+- Abrir el editor varias veces seguidas y en dos pestañas para comprobar que no escribe.
+- Retirar desde el diálogo de publicar («Retirar publicación»).
+- Lector de pantalla al abrir un reto con bloques.
+- Una recarga real sin red con bloqueo fuera de la página (DevTools offline).
+
+## Ronda 5 · correcciones (verificadas por el autor contra los emuladores)
+- **P1, abrir un servicio lo marcaba como modificado y lo guardaba.** `BlocklyEditor` ya no depende de un temporizador para ignorar los eventos de la carga: solo avisa un cambio si el contenido serializado difiere del último conocido.
+  - Verificado: en 4 de 4 aperturas el estado se queda en «Guardado» y el `updateTime` del servicio no cambia.
+  - Un cambio real (mover la pila) sí pasa por «Cambios sin guardar → Guardado» y se escribe.
+- **P2, «0 pilas de bloques» al abrir.** Se llama a `updateAriaLabel()` de Blockly tras cargar y tras cada cambio. Verificado: anuncia «1 pila de bloques».
+- **P2, foco tras confirmar «Retirar».** El destino del foco se decide en el cuadro siguiente: si el botón de origen desapareció o quedó oculto, se va al contenido principal. Verificado: con Esc y tras «Retirar» el foco queda dentro del área de bloques, no en `BODY`.
+- **P3:**
+  - **Zoom al abrir:** el mínimo pasa a 0,55, para que el texto no baje de unos 9 px; se prefiere desplazar.
+  - **Consejo del ciclo:** dice «si el valor inicial resulta mayor que el final».
+  - **«Reintentar ahora»:** muestra «Reintentando…» y avisa si sigue sin conexión.
+  - **Aviso de progreso pendiente en móvil:** más compacto, con el texto largo oculto bajo 640 px.

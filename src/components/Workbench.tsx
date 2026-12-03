@@ -54,8 +54,8 @@ export function AdviceList({ advice, onGoTo }: { advice: Advice[]; onGoTo: (id?:
     const f = a.detail?.from ?? '…', t = a.detail?.to ?? '…'
     const extra = /^-?\d+$/.test(f) ? (Number(f) === 0 ? L(` vueltas: ${t} + 1`, ` passes: ${t} + 1`) : Number(f) === 1 ? L(` vueltas: ${t}`, ` passes: ${t}`) : '') : ''
     return L(
-      `«contar con» pasa por todos los números desde ${f} hasta ${t}, incluidos los dos extremos${extra ? ` (${extra.trim()})` : ''}. Si ${f} termina siendo mayor que ${t}, cuenta hacia atrás. Para repetir algo exactamente N veces usa «repetir N veces».`,
-      `"count with" goes through every number from ${f} to ${t}, both ends included${extra ? ` (${extra.trim()})` : ''}. If ${f} ends up greater than ${t}, it counts backwards. To repeat something exactly N times use "repeat N times".`)
+      `«contar con» pasa por todos los números desde ${f} hasta ${t}, incluidos los dos extremos${extra ? ` (${extra.trim()})` : ''}. Y si el valor inicial resulta mayor que el final, cuenta hacia atrás. Para repetir algo exactamente N veces usa «repetir N veces».`,
+      `"count with" goes through every number from ${f} to ${t}, both ends included${extra ? ` (${extra.trim()})` : ''}. And if the start value turns out greater than the end, it counts backwards. To repeat something exactly N times use "repeat N times".`)
   }
   const text: Record<Advice['code'], string> = {
     'loop-var-modified': L('Dentro de «contar con» cambias la misma variable que cuenta el ciclo. El ciclo ya la aumenta en cada vuelta, así que se salta valores y da menos vueltas de las que esperas. Usa otra variable o quita ese bloque.', 'Inside "count with" you change the same variable the loop counts with. The loop already increases it on every pass, so it skips values and runs fewer times than you expect. Use another variable or remove that block.'),

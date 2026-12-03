@@ -44,22 +44,28 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
       move: { scrollbars: true, drag: true, wheel: true },
     })
     ws.registerToolboxCategoryCallback('NQ_FREQUENT', () => frequentItems(cats) as never)
-    // Los eventos de la carga inicial se ignoran (abrir no marca el servicio como modificado), pero no se
-    // desactivan: Blockly los necesita para actualizar lo que anuncia el lector de pantalla («1 pila de bloques»).
-    // Blockly despacha sus eventos en un setTimeout(0) agendado durante la carga, antes que el nuestro.
-    let loading = true
     try { loadInto(ws, stateRef.current) } catch { ws.clear() }
-    setTimeout(() => { loading = false }, 0)
+    // Abrir no es modificar: solo se avisa un cambio si el contenido serializado difiere del último conocido.
+    // (Los eventos de la carga llegan después, en otro turno del bucle; compararlos con el contenido es fiable,
+    // un temporizador no lo era: ver ronda 5 del crítico.)
+    let last = JSON.stringify(Blockly.serialization.workspaces.save(ws))
+    // Lo que anuncia el lector de pantalla («1 pila de bloques») se calcula al crear el área: se actualiza tras cargar.
+    ;(ws as unknown as { updateAriaLabel?: () => void }).updateAriaLabel?.()
 
     const listener = (e: Blockly.Events.Abstract) => {
-      if (e.isUiEvent || loading) return
+      if (e.isUiEvent) return
       if (e.type === Blockly.Events.BLOCK_CREATE && !ws.isDragging?.()) {
         const id = (e as Blockly.Events.BlockCreate).blockId
         const created = id ? ws.getBlockById(id) : null
         if (created && !created.isShadow()) recordUsage(created.type)
       }
       if (e.type === Blockly.Events.FINISHED_LOADING) return
-      stateRef.current = Blockly.serialization.workspaces.save(ws)
+      const state = Blockly.serialization.workspaces.save(ws)
+      const now = JSON.stringify(state)
+      if (now === last) return
+      last = now
+      ;(ws as unknown as { updateAriaLabel?: () => void }).updateAriaLabel?.()
+      stateRef.current = state
       changeRef.current?.(ws)
     }
     ws.addChangeListener(listener)
@@ -76,7 +82,7 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
       ws.zoomToFit()
       ws.setScale(ws.scale * 0.8) // margen: que no quede debajo de los controles de zoom ni de la papelera
       if (ws.scale > 0.9) ws.setScale(0.9)
-      if (ws.scale < 0.35) ws.setScale(0.35)
+      if (ws.scale < 0.55) ws.setScale(0.55) // por debajo el texto de los bloques es ilegible; mejor desplazar
       ws.scrollCenter()
     })
     readyRef.current?.(ws)

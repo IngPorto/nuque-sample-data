@@ -105,9 +105,12 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
-      const usable = previous && previous !== document.body && previous.isConnected && !(previous as HTMLButtonElement).disabled
-      const target = usable ? previous : document.getElementById('contenido')
-      target?.focus?.()
+      // Se decide en el siguiente cuadro: la acción del diálogo puede quitar o deshabilitar el botón que lo abrió.
+      requestAnimationFrame(() => {
+        const usable = previous && previous !== document.body && previous.isConnected && !(previous as HTMLButtonElement).disabled && previous.offsetParent !== null
+        const target = usable ? previous : document.getElementById('contenido')
+        target?.focus?.()
+      })
     }
   }, [open])
 

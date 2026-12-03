@@ -172,6 +172,7 @@ function PendingBanner() {
   const entries = useSyncExternalStore(subscribePending, pendingEntries)
   const mine = entries.filter(e => e.uid === user?.uid)
   const [now, setNow] = useState(Date.now())
+  const [retrying, setRetrying] = useState(false)
   useEffect(() => {
     if (!user) return
     void flushPending(user.uid)
@@ -192,9 +193,14 @@ function PendingBanner() {
   if (!show) return null
   return (
     <div className="pending-banner" role="status">
-      {L(`Tu progreso en ${mine.length === 1 ? '1 reto' : `${mine.length} retos`} todavía no se ha guardado. Se guardará solo al volver la conexión; no borres los datos del navegador.`,
-        `Your progress in ${mine.length === 1 ? '1 challenge' : `${mine.length} challenges`} has not been saved yet. It will save on its own when you are back online; do not clear the browser data.`)}
-      <button className="btn btn-secondary btn-sm" onClick={() => { void flushPending(user?.uid) }}>{L('Reintentar ahora', 'Retry now')}</button>
+      <span>{L(`Progreso sin guardar (${mine.length === 1 ? '1 reto' : `${mine.length} retos`}).`, `Unsaved progress (${mine.length === 1 ? '1 challenge' : `${mine.length} challenges`}).`)}
+        <span className="hide-sm"> {L('Se guardará solo al volver la conexión; no borres los datos del navegador.', 'It will save on its own when you are back online; do not clear the browser data.')}</span></span>
+      <button className="btn btn-secondary btn-sm" disabled={retrying} onClick={async () => {
+        setRetrying(true)
+        await flushPending(user?.uid)
+        setRetrying(false)
+        if (pendingEntries().some(e => e.uid === user?.uid)) toast(L('Todavía sin conexión. Se reintentará solo.', 'Still offline. It will retry on its own.'), 'error')
+      }}>{retrying ? L('Reintentando…', 'Retrying…') : L('Reintentar ahora', 'Retry now')}</button>
     </div>
   )
 }
