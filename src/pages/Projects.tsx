@@ -150,7 +150,7 @@ function ProjectDialog({ open, onClose, onSave, project }: { open: boolean; onCl
     <Dialog open={open} onClose={onClose} title={project ? L('Editar proyecto', 'Edit project') : L('Nuevo proyecto', 'New project')}
       footer={<><button className="btn btn-secondary" onClick={onClose}>{L('Cancelar', 'Cancel')}</button><button className="btn btn-primary" onClick={submit} disabled={busy}>{busy ? L('Guardando…', 'Saving…') : project ? L('Guardar', 'Save') : L('Crear proyecto', 'Create project')}</button></>}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void submit() }}>
-        <Field label={L('Nombre', 'Name')} htmlFor="proj-name" error={error}>
+        <Field label={L('Nombre', 'Name')} htmlFor="proj-name" error={error} hint={`${name.length}/80`}>
           <input id="proj-name" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} aria-invalid={!!error} placeholder={L('Tienda de postres', 'Dessert shop')} data-autofocus />
         </Field>
         <Field label={L('Descripción', 'Description')} htmlFor="proj-desc" optional={L('opcional', 'optional')} hint={L('Para qué sirve. Te ayuda a retomarlo después.', 'What it is for. Helps you pick it up later.')}>
@@ -180,7 +180,7 @@ function NewServiceDialog({ open, onClose, onSave }: { open: boolean; onClose: (
     <Dialog open={open} onClose={onClose} title={L('Nuevo servicio', 'New service')}
       footer={<><button className="btn btn-secondary" onClick={onClose}>{L('Cancelar', 'Cancel')}</button><button className="btn btn-primary" onClick={submit} disabled={busy}>{busy ? L('Creando…', 'Creating…') : L('Crear y abrir', 'Create and open')}</button></>}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void submit() }}>
-        <Field label={L('Nombre', 'Name')} htmlFor="new-svc-name" error={error}>
+        <Field label={L('Nombre', 'Name')} htmlFor="new-svc-name" error={error} hint={`${name.length}/80`}>
           <input id="new-svc-name" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} aria-invalid={!!error} placeholder={L('Menú del día', 'Menu of the day')} data-autofocus />
         </Field>
         <Field label={L('Descripción', 'Description')} htmlFor="new-svc-desc" optional={L('opcional', 'optional')}>
@@ -207,7 +207,7 @@ function RenameDialog({ service, onClose }: { service: Service | null; onClose: 
     <Dialog open={!!service} onClose={onClose} title={L('Renombrar servicio', 'Rename service')} size="sm"
       footer={<><button className="btn btn-secondary" onClick={onClose}>{L('Cancelar', 'Cancel')}</button><button className="btn btn-primary" onClick={submit} disabled={!name.trim()}>{L('Guardar', 'Save')}</button></>}>
       <form onSubmit={e => { e.preventDefault(); void submit() }}>
-        <Field label={L('Nombre', 'Name')} htmlFor="rename"><input id="rename" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} data-autofocus /></Field>
+        <Field label={L('Nombre', 'Name')} htmlFor="rename" hint={`${name.length}/80`}><input id="rename" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} data-autofocus /></Field>
       </form>
     </Dialog>
   )

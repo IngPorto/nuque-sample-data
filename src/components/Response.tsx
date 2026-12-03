@@ -135,7 +135,7 @@ export function Simulator({ method, inputs, path, onRun, busy, initialQuery, sho
         <div className="field">
           <label className="label" htmlFor="sim-body">{L('Cuerpo (JSON)', 'Body (JSON)')}</label>
           <textarea id="sim-body" className="textarea mono" rows={5} value={body} onChange={e => setBodyText(e.target.value)} aria-invalid={!!bodyError} spellCheck={false} />
-          {bodyError ? <span className="error" role="alert">{bodyError}</span> : <span className="hint">{L('Los números van sin comillas: {"cantidad": 3}', 'Numbers go without quotes: {"cantidad": 3}')}</span>}
+          {bodyError ? <span className="error" role="alert">{bodyError}</span> : <span className="hint">{L('Los números van sin comillas: {"cantidad": 3}', 'Numbers go without quotes, e.g. {"cantidad": 3}')}</span>}
         </div>
       )}
       {method === 'GET' && inputs.query.length === 0 && <p className="small muted">{L('Este servicio no lee parámetros de la URL.', 'This service reads no URL parameters.')}</p>}

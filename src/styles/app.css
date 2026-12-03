@@ -379,3 +379,15 @@ main > .footer { margin-top: auto; }
 .workbench { position: relative; isolation: isolate; z-index: 0; }
 .lang-switch button { min-height: 36px; }
 .join-form { display: grid; gap: 6px; }
+
+/* pendientes P2 de la ronda 3 */
+/* el panel «Probar» queda a la derecha hasta 641 px: a 768 ya no cae bajo el pliegue */
+@media (max-width: 1100px) and (min-width: 641px) { .workbench { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); height: calc(100vh - var(--header-h) - 1px); } .side { border-left: 1px solid var(--line); border-top: 0; } .side-body { overflow: auto; } }
+@media (max-width: 640px) {
+  .workbench { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto; height: auto; }
+  .side { border-left: 0; border-top: 1px solid var(--line); }
+  .side-body { overflow: visible; }
+  .hide-sm { display: none; }
+  .workbench-bar .btn-sm:not(.btn-primary) { padding: 0 10px; }
+}
+.table-wrap:focus-visible { box-shadow: var(--focus); }

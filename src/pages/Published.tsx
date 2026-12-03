@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Footer } from '../components/Layout'
 import { ResponseView, Simulator } from '../components/Response'
 import { EmptyState, Notice, Spinner } from '../components/ui'
-import { getPublished } from '../data/db'
+import { watchPublished } from '../data/db'
 import type { Published as PublishedDoc } from '../data/types'
 import { runService } from '../runtime/sandbox'
 import type { SimRequest, SimResponse } from '../runtime/execute'
@@ -25,7 +25,7 @@ export default function Published() {
   const autoRan = useRef(false)
   const initialQuery = Object.fromEntries(search.entries())
 
-  useEffect(() => { getPublished(sid).then(setDoc).catch(() => setDoc(null)) }, [sid])
+  useEffect(() => watchPublished(sid, d => { setDoc(d); if (!d) setRes(null) }), [sid])
   useEffect(() => { if (doc) document.title = `${doc.name} · Nuque` }, [doc])
 
   const run = async (req: SimRequest) => {

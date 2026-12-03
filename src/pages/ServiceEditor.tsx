@@ -136,12 +136,12 @@ export default function ServiceEditor() {
         </div>
         <div className="workbench-actions">
           <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)}>{L('Ajustes', 'Settings')}</button>
-          <button className="btn btn-secondary btn-sm" onClick={() => { void persist() }} disabled={save === 'saved' || save === 'saving'} title="Ctrl+S"><SaveGlyph size={16} /> {L('Guardar', 'Save')}</button>
-          {published && <Link className="btn btn-secondary btn-sm" to={publicPath} target="_blank"><ExternalGlyph size={16} /> {L('Ver publicado', 'View published')}</Link>}
-          {published && <button className="btn btn-ghost btn-sm" onClick={() => setConfirmUnpublish(true)}>{L('Retirar', 'Unpublish')}</button>}
+          <button className="btn btn-secondary btn-sm" onClick={() => { void persist() }} disabled={save === 'saved' || save === 'saving'} title="Ctrl+S" aria-label={L('Guardar (Ctrl+S)', 'Save (Ctrl+S)')}><SaveGlyph size={16} /> <span className="hide-sm">{L('Guardar', 'Save')}</span></button>
+          {published && <Link className="btn btn-secondary btn-sm" to={publicPath} target="_blank" aria-label={L('Ver publicado (se abre en otra pestaña)', 'View published (opens in a new tab)')}><ExternalGlyph size={16} /> <span className="hide-sm">{L('Ver publicado', 'View published')}</span></Link>}
           <button className="btn btn-primary btn-sm" onClick={publish} disabled={!online || save === 'saving' || (published && !hasUnpublished)} title={!online ? L('Sin conexión', 'Offline') : published && !hasUnpublished ? L('No hay cambios sin publicar', 'No unpublished changes') : undefined}>
             {!published ? L('Publicar', 'Publish') : hasUnpublished ? L('Publicar cambios', 'Publish changes') : L('Publicado', 'Published')}
           </button>
+          {published && <button className="btn btn-ghost btn-sm hide-sm" onClick={() => setConfirmUnpublish(true)}>{L('Retirar', 'Unpublish')}</button>}
         </div>
       </div>
 
@@ -232,7 +232,7 @@ function SettingsDialog({ open, onClose, service, onUnpublish }: { open: boolean
         <button className="btn btn-primary" onClick={submit}>{L('Guardar', 'Save')}</button>
       </>}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void submit() }}>
-        <Field label={L('Nombre', 'Name')} htmlFor="svc-name" error={error}>
+        <Field label={L('Nombre', 'Name')} htmlFor="svc-name" error={error} hint={`${name.length}/80`}>
           <input id="svc-name" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} aria-invalid={!!error} data-autofocus />
         </Field>
         <Field label={L('Descripción', 'Description')} htmlFor="svc-desc" optional={L('opcional', 'optional')}>

@@ -93,6 +93,10 @@ export async function unpublishService(s: Service) {
   await deleteDoc(doc(db, 'published', s.id))
   await updateDoc(doc(db, 'services', s.id), { publishedAt: deleteField(), publishedCode: deleteField(), updatedAt: now() })
 }
+/** Versión publicada en vivo: si el autor la retira o la actualiza, la página lo refleja sin recargar. */
+export const watchPublished = (id: string, cb: (p: Published | null) => void): Unsubscribe =>
+  onSnapshot(doc(db, 'published', id), s => cb(s.exists() ? (s.data() as Published) : null), () => cb(null))
+
 export async function getPublished(id: string): Promise<Published | null> {
   const s = await getDoc(doc(db, 'published', id))
   return s.exists() ? (s.data() as Published) : null

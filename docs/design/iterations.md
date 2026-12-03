@@ -261,3 +261,22 @@ La rúbrica permite como máximo 3 rondas. El P1 que quedó se corrigió despué
   - el docente puede unirse a su propio grupo.
 
 **Resultado:** 69 → 82,5 → 84/100. Los P0 se cerraron en las rondas 1 y 2, y el último P1 se corrigió fuera de ronda.
+
+## Pendientes P2 de la ronda 3 · corregidos
+- **ARIA de Blockly en español:** `src/blocks/a11y-es.ts` agrega 108 textos que `blockly/msg/es` no traduce (anuncios, huecos, papelera, área de trabajo).
+- **Contador `n/80`** en los nombres de proyecto, servicio y grupo.
+- **`/s/:sid` en vivo** (`watchPublished`): si el autor retira o actualiza la publicación, la página abierta lo refleja.
+- **Editor entre 641 y 1100 px:** el panel «Probar» queda a la derecha (320 px). A 768 px ya no cae bajo el pliegue; una sola columna solo por debajo de 641 px.
+- **Cabecera del editor a 390 px:** «Guardar» y «Ver publicado» solo con ícono (con `aria-label`), y «Retirar» al final y oculto en móvil (sigue en «Ajustes»).
+- **Foco:** al cerrar un diálogo, si el botón que lo abrió quedó deshabilitado, el foco va al contenido principal en vez de a `BODY`.
+- **Zoom al abrir:** se ajusta al contenido con un 20 % de margen, para que los bloques no queden bajo los controles.
+- **«Siguiente reto»** aparece una sola vez.
+- **Docente:** si abre el código de su propio grupo, se le ofrece ver el progreso en lugar de unirse.
+- **Tabla de progreso:** se puede enfocar y tiene nombre accesible.
+- **Ayuda en EN:** el ejemplo se presenta como ejemplo («e.g.»). Los nombres de campo de los retos siguen en español, como en la tesis (ADR-0011).
+
+## Consejos nuevos (a raíz de un caso real)
+Un programa para contar letras con «contar con i desde 0 hasta tamano» y «añadir 1 a i» dentro del ciclo devolvía 3 para «hola».
+- `loop-var-modified`: avisa cuando se cambia la variable del ciclo dentro de «contar con». Hace saltar valores.
+- `loop-direction`: explica que «contar con» incluye ambos extremos y cuenta hacia atrás si el inicio supera al final. Por eso el JavaScript generado compara inicio y final antes del ciclo (`if (0 > tamano) i_inc = -i_inc`). Para N repeticiones conviene «repetir N veces».
+- Pruebas: `tests/loop-advice.test.ts`.

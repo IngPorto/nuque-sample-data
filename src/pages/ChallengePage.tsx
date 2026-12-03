@@ -184,7 +184,7 @@ function ChallengeWorkbench({ challenge }: { challenge: Challenge }) {
             <span className={`method method-${challenge.method}`}>{challenge.method}</span>
             {solved && <span className="badge badge-ok"><Check size={14} /> {L('Resuelto', 'Solved')}</span>}
             {unsaved && <span className="save-state error" role="status">{L('Progreso sin guardar: se guardará al reconectar; no cierres la pestaña', 'Progress not saved: it will save when back online; keep this tab open')}</span>}
-            {solved && nextChallenge && <Link className="small" to={`/aprender/${nextChallenge.id}`}>{L('Siguiente reto', 'Next challenge')} →</Link>}
+            {solved && nextChallenge && !(results?.every(r => r.pass)) && <Link className="small" to={`/aprender/${nextChallenge.id}`}>{L('Siguiente reto', 'Next challenge')} →</Link>}
           </div>
         </div>
         <div className="workbench-actions">

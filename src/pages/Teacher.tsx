@@ -155,7 +155,7 @@ export function TeacherGroup() {
         {!members ? <Spinner label={L('Cargando estudiantes…', 'Loading students…')} /> : members.length === 0 ? (
           <Notice tone="info" title={L('Nadie se ha unido todavía', 'Nobody has joined yet')}>{L('Cuando alguien se una con el código aparecerá aquí, con su avance en tiempo real.', 'When someone joins with the code they will show up here, with their progress in real time.')}</Notice>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={L('Tabla de progreso (se desplaza en horizontal)', 'Progress table (scrolls horizontally)')}>
             <table className="grid">
               <caption className="sr-only">{L('Progreso por estudiante y reto: estado, tiempo y comprobaciones', 'Progress by student and challenge: status, time and checks')}</caption>
               <thead><tr><th scope="col">{L('Estudiante', 'Student')}</th>{assigned.map(c => <th scope="col" key={c.id}>{pick(c.title)}</th>)}<th scope="col"><span className="sr-only">{L('Acciones', 'Actions')}</span></th></tr></thead>
@@ -218,7 +218,7 @@ function GroupDialog({ open, onClose, onSave, group }: { open: boolean; onClose:
     <Dialog open={open} onClose={onClose} title={group ? L('Editar grupo', 'Edit group') : L('Nuevo grupo', 'New group')} size="lg"
       footer={<><button className="btn btn-secondary" onClick={onClose}>{L('Cancelar', 'Cancel')}</button><button className="btn btn-primary" onClick={submit} disabled={busy}>{busy ? L('Guardando…', 'Saving…') : group ? L('Guardar', 'Save') : L('Crear grupo', 'Create group')}</button></>}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void submit() }}>
-        <Field label={L('Nombre del grupo', 'Group name')} htmlFor="group-name" error={error}>
+        <Field label={L('Nombre del grupo', 'Group name')} htmlFor="group-name" error={error} hint={`${name.length}/80`}>
           <input id="group-name" className="input" value={name} maxLength={80} onChange={e => setName(e.target.value)} aria-invalid={!!error} placeholder={L('Desarrollo web · grupo 2', 'Web development · group 2')} data-autofocus />
         </Field>
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -269,6 +269,7 @@ export function JoinGroup() {
     </EmptyState></div><Footer /></>
   )
   const already = profile?.groups.includes(info.gid)
+  const own = user?.uid === info.owner
   const join = async () => {
     if (!alias.trim()) { setError(L('Escribe el nombre con el que tu docente te reconocerá.', 'Enter the name your teacher will know you by.')); focusFirstInvalid(); return }
     setBusy(true)
@@ -292,7 +293,9 @@ export function JoinGroup() {
             <h2 style={{ fontSize: '1rem' }}>{L('Retos asignados', 'Assigned challenges')}</h2>
             <ol style={{ margin: '8px 0 0', paddingLeft: 20 }}>{CHALLENGES.filter(c => info.challenges.includes(c.id)).map(c => <li key={c.id}>{pick(c.title)}</li>)}</ol>
           </div>
-          {already ? (
+          {own ? (
+            <Notice tone="info" title={L('Este grupo es tuyo', 'This is your group')}><Link to={`/docente/${info.gid}`}>{L('Ver el progreso del grupo', 'See the group progress')}</Link></Notice>
+          ) : already ? (
             <Notice tone="ok" title={L('Ya estás en este grupo', 'You are already in this group')}><Link to="/aprender">{L('Ir a los retos', 'Go to the challenges')}</Link></Notice>
           ) : (
             <form className="stack" onSubmit={e => { e.preventDefault(); void join() }}>

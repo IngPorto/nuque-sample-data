@@ -71,6 +71,7 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
     requestAnimationFrame(() => {
       if (!ws.getTopBlocks(false).length) return
       ws.zoomToFit()
+      ws.setScale(ws.scale * 0.8) // margen: que no quede debajo de los controles de zoom ni de la papelera
       if (ws.scale > 0.9) ws.setScale(0.9)
       if (ws.scale < 0.5) ws.setScale(0.5)
       ws.scrollCenter()

@@ -10,12 +10,14 @@ import { javascriptGenerator, Order } from 'blockly/javascript'
 import * as BlocklyEs from 'blockly/msg/es'
 import * as BlocklyEn from 'blockly/msg/en'
 import { BLOCK_MSG, type Lang } from './messages'
+import { BLOCKLY_A11Y_ES } from './a11y-es'
 
 export { Blockly, javascriptGenerator }
 
 // ───────── idioma ─────────
 export function setBlocklyLocale(lang: Lang) {
   Blockly.setLocale((lang === 'es' ? BlocklyEs : BlocklyEn) as unknown as Record<string, string>)
+  if (lang === 'es') Object.assign(Blockly.Msg, BLOCKLY_A11Y_ES)
   Object.assign(Blockly.Msg, BLOCK_MSG[lang])
 }
 
@@ -104,7 +106,7 @@ export function collectInputs(ws: Blockly.Workspace): { query: string[]; body: s
 }
 
 // ───────── análisis estático: buenas prácticas ─────────
-export type AdviceCode = 'empty' | 'no-response' | 'several-stacks' | 'missing-value' | 'unchecked-param' | 'status-after-send'
+export type AdviceCode = 'empty' | 'loop-var-modified' | 'loop-direction' | 'no-response' | 'several-stacks' | 'missing-value' | 'unchecked-param' | 'status-after-send'
 export interface Advice { code: AdviceCode; blockId?: string }
 
 const RESPONDERS = ['nq_send', 'nq_json', 'nq_redirect']
@@ -125,6 +127,16 @@ export function analyze(ws: Blockly.Workspace): Advice[] {
   const usesParam = all.some(b => b.type === 'nq_body')
   const hasCheck = all.some(b => b.type === 'controls_if' || b.type === 'logic_ternary')
   if (usesParam && !hasCheck) out.push({ code: 'unchecked-param' })
+  // «contar con i desde … hasta …» ya avanza i en cada vuelta: cambiarla también dentro del ciclo la hace saltar valores.
+  for (const loop of all.filter(b => b.type === 'controls_for')) {
+    const v = loop.getFieldValue('VAR')
+    const inner = loop.getInputTargetBlock('DO')?.getDescendants(false) ?? []
+    const touch = inner.find(d => (d.type === 'math_change' || d.type === 'variables_set') && d.getFieldValue('VAR') === v)
+    if (touch) { out.push({ code: 'loop-var-modified', blockId: touch.id }); break }
+  }
+  // Con límites que no son números fijos, Blockly decide la dirección al ejecutar: si el inicio supera al final, cuenta hacia atrás.
+  const dynamicLoop = all.find(b => b.type === 'controls_for' && ['FROM', 'TO'].some(n => b.getInputTargetBlock(n)?.type !== 'math_number'))
+  if (dynamicLoop) out.push({ code: 'loop-direction', blockId: dynamicLoop.id })
   for (const b of all) {
     if (b.type !== 'nq_status' && b.type !== 'nq_type') continue
     let prev = b.getPreviousBlock()
