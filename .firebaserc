@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "sandbox-a806a"
+  },
+  "targets": {
+    "sandbox-a806a": {
+      "hosting": {
+        "nuque": [
+          "nuque-demo"
+        ]
+      }
+    }
+  }
+}

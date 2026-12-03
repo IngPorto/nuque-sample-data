@@ -1,0 +1,263 @@
+# Rondas de diseño (Nuque)
+
+Registro del proceso adversarial descrito en `adversarial-criteria.md`.
+
+## Ronda 0 · recorrido del autor (antes del crítico)
+- Botón de menú móvil visible en escritorio (`.btn` pisaba `display:none`) → regla `.btn.menu-toggle`.
+- La cabecera desaparecía mientras cargaban las vistas perezosas → `Suspense` dentro del `Layout`.
+- Categoría seleccionada del cajón con texto oscuro sobre su color → etiqueta blanca.
+- Bloques sombra (valores por defecto) con comillas blancas sobre un tono demasiado claro → `colourSecondary` menos aclarado.
+- Área vacía decía «sin consejos: el servicio responde» → consejo `empty` que dice qué hacer.
+- Cinco tarjetas idénticas «sin respuesta» al comprobar → una sola tarjeta y «lo mismo ocurre en las N pruebas».
+- «Publicado» seguía como botón primario activo sin cambios → deshabilitado con explicación.
+- Pie de página flotando a media pantalla → `#root` en columna flexible.
+- «1 estudiantes» → plurales con `count()`.
+- Atajo «Ctrl+Enter» anunciado donde no existía (página pública, simulador del reto) → solo donde funciona.
+- El código del servicio podía falsificar la respuesta con `postMessage` → retirado del ámbito del Worker.
+
+## Ronda 1 · crítico
+Recorrido en Chrome (1440 px; 390 px con iframe de 390 px porque la ventana no admitió redimensionar), ES y EN, cuenta Google simulada `profe.prueba@example.com` (127.0.0.1) e invitado (localhost:5200). `contrast-audit.js` corrido en cada pantalla y estado; texto SVG de Blockly medido aparte (0 fallos en bloques).
+
+**Puntaje: 69/100 → RECHAZADA** (4 P0, 3 P1).
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 2/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3/4 | B2 Paleta | 5/6 |
+| H3 Control | 3,5/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 2,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 2/4 | C1 Contraste | 2/8 |
+| H6 Reconocer | 3/4 | C2 Botones | 3,5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 3,5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 4,5/6 |
+| H9 Errores | 3/4 | C5 Estados | 1,5/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### P0
+1. **Abrir un reto borra el progreso resuelto** · `/aprender/saludo`. Si la primera instantánea de `watchProgress` llega vacía o con error, el reto se abre con el área vacía, sin «Resuelto» y sin pistas, y esa vista se guarda. Evidencia en el emulador: `users/{uid}/progress/saludo` pasó de `solved` (con bloques) a `status: "started"`, `workspace: "{}"` (`updateTime 23:27:43Z`), solo por abrir la página, sin tocar nada. Causa: `watchProgress` llama a `cb({})` en el error, el `first` fija `initial = ''`, y `write()` parte de `stateRef = null` (status `'started'`). Criterio: flujo roto, H5. Se espera: distinguir carga/error (`metadata.fromCache`, callback de error → estado de error), no escribir antes de tener datos del servidor y no degradar nunca `solved`.
+2. **«Siguiente reto: …» ilegible** · tarjeta «Reto resuelto». Mide 1,76:1 (texto `rgb(31,86,56)` sobre `#c24a2c`). `.notice a { color: inherit }` (0,1,1) gana a `.btn-primary`. C1. Se espera `.notice a:not(.btn)`.
+3. **`.kbd-hint` «Ctrl+Enter» bajo AA**. Mide 4,16:1 en «Probar» (editor, ES y EN) y 3,96:1 en «Comprobar» (reto), por `opacity: .85` a 12,5 px. C1. Se espera opacidad 1 o un color propio.
+4. **Contenido tapado a 390 px** · editor. Al desplazar la página, el cajón de Blockly (`.blocklyToolbox`, absolute, z-index 70) pasa por encima de la cabecera sticky (`.topbar`, z-index 30) y tapa el logo y la barra. C3. Se espera que la cabecera quede por encima (o aislar el área de bloques con `isolation`/`overflow`).
+
+### P1
+1. **La carga se presenta como dato real** (H1/C5). En `/aprender` se ve «0 of 8 challenges solved» con «Start the first challenge» antes de que cargue el progreso (luego pasa a 2 de 8). En `/aprender/saludo`, «Preparing the challenge…» se queda indefinidamente cuando Firestore no responde (`Could not reach Cloud Firestore backend`), sin error ni reintento. Se espera un esqueleto de carga y un estado de error con «Reintentar».
+2. **«Cambios sin guardar» → «Guardando…» al abrir el editor sin tocar nada**. Visto 3 veces (ES y EN); una vez «Guardando…» duró más de 60 s. Es una escritura espuria y el estado no es fiable (H1). Se espera ignorar los eventos de carga de Blockly y comparar con lo guardado.
+3. **Peligro inconsistente** (H4/C2). «Retirar» a un estudiante confirma con `btn-primary` (naranja); «Eliminar grupo» y «Eliminar» servicio usan `btn-danger`. Además, `danger #b23a28` frente a `primary #c24a2c` apenas se distinguen. Se espera `btn-danger` en toda acción destructiva y un rojo claramente distinto del naranja de acción.
+
+### P2
+- La palabra «nuque» del logo es `#1f8b93`, con 4,06:1 sobre blanco. El brief pide `#007a80` para texto. WCAG exime los logotipos, pero contradice la identidad (B2).
+- El selector ES/EN mide 32 px de alto (< 36 en barra densa) (C4).
+- Un código inválido en «¿Tu docente te dio un código?» lleva a la página completa `/unirse/AB1ZZZ` y se pierde lo escrito. Se espera el error en línea junto al campo (H9).
+- La solución de referencia de «saludo» dispara el consejo «Usas datos de la petición pero no los validas» (H9/H10).
+- En el editor se muestran a la vez «El servicio falló» y «200 OK · (respuesta vacía)» (dos «responder con» + ciclo infinito) (H1/H9).
+- `/s/:sid` le muestra al visitante «Usa «mostrar en consola» para ver valores aquí», una instrucción pensada para el autor (H2/H8).
+- Las etiquetas ARIA de Blockly están en inglés con la interfaz en ES: «Edit text: Hola», «Trash, currently empty», «Zoom in» (H2/B4).
+- A 390 px, el bloque del editor queda bajo la papelera y recortado en el borde (C3).
+- El estudiante ve el correo del docente («Estás en … · profe.prueba@example.com»). Hay que revisar si es coherente con el discurso de privacidad.
+- Tras resolver un reto y recargar, no queda ninguna acción «Siguiente reto». Ver la solución desbloquea las 3 pistas de golpe.
+- En el formulario de código de `/aprender`, el botón «Unirme» está desalineado con el campo (alineado con campo + ayuda).
+- Los estados vacíos (`/proyectos`, `/docente`, errores) usan el logotipo como ilustración y no muestran bloques ni peticiones (B1).
+
+### P3
+- El menú «⋯» no responde a Home/End.
+- `/s/inexistente` y `/unirse/<inválido>` no tienen pie de página; el 404 sí.
+- Sombra difusa `0 16px 40px` en `.hero-figure` (en la portada, pero difusa).
+- Hay «Probar a mano» en la cabecera y «Probar» en la pestaña: dos controles para lo mismo.
+- La insignia «Resuelto» desplaza la cabecera del reto unos 4 px.
+- Los campos miden 47 px y los botones 44 px.
+- Las tres tarjetas numeradas «Arma/Prueba/Publica» siguen un patrón de plantilla (B3).
+
+### No cubierto y próxima ronda
+Faltaron 768/1024 px, `/docente/:gid` vacío, el docente invitado a 390 px, el flujo real de publicar/retirar y un servicio POST público. En la próxima ronda intentaré romper: el modo sin conexión (DevTools offline) en reto, editor y docente; nombres de 80 caracteres en proyecto, servicio y grupo; el orden de tabulación dentro de Blockly; publicar → editar → retirar; y repetir la prueba de pérdida de progreso abriendo el mismo reto en dos pestañas.
+
+## Ronda 1 · correcciones del diseñador
+- **P0-1** El progreso ya no se degrada: `watchProgress` solo entrega datos confirmados por el servidor, y los errores van aparte. El reto muestra «No se pudo cargar tu progreso» con «Reintentar», y también si en 12 s no hay respuesta. Sin datos no se escribe nada.
+- **P0-2** `.notice a:not(.btn)`: el botón «Siguiente reto» dentro de la tarjeta de éxito conserva su texto blanco.
+- **P0-3** `.kbd-hint` sin opacidad: «Ctrl+Enter» con el mismo contraste que el botón.
+- **P0-4** `.workbench` con `isolation: isolate`: el cajón de Blockly ya no tapa la cabecera a 390 px.
+- **P1-1** `/aprender` dice «Cargando tu progreso…» y oculta la acción principal hasta saber el progreso real.
+- **P1-2** La carga inicial del área se hace con los eventos de Blockly desactivados: abrir un servicio ya no lo marca como modificado.
+- **P1-3** «Retirar» estudiante confirma con `btn-danger`. El peligro pasa a `#962f20`, claramente más oscuro que el naranja primario `#c24a2c`.
+- **P2**
+  - La palabra «nuque» usa `var(--brand)`.
+  - ES/EN mide 36 px.
+  - El código de grupo inválido se valida en línea, sin salir de la página.
+  - El consejo de validación aplica solo a datos del cuerpo (POST).
+  - La página pública no muestra la consola vacía a visitantes.
+  - El docente aparece con su nombre, nunca con su correo.
+  - Tras resolver, la cabecera ofrece «Siguiente reto».
+  - Ver la solución ya no destapa las pistas: se registra como pistas + 4.
+- **P3** Pie de página en «servicio no publicado» y «código inválido».
+
+## Ronda 2 · crítico
+Recorrido en Chrome con la cuenta Google simulada `critic2.teacher@example.com` (127.0.0.1:5200, emuladores). La ventana no admitió redimensionar (siguió en 1218 px), así que 390, 768 y 1024 px se midieron con iframes de ese ancho. Hice pruebas en ES y EN. Corrí `contrast-audit.js` en reto (fallido, resuelto y diálogo), editor (vacío, POST con bloques, publicado, con cambios sin publicar, diálogo de publicar), `/s/:sid` (POST, resultado), `/docente/:gid` vacío y `/aprender` (390, 768, 1024): **0 fallos**. Para simular la falta de conexión bloqueé en la página el XHR y el fetch hacia `:8080`. Para preparar el progreso usé la REST del emulador. No hubo errores de consola.
+
+**Puntaje: 82,5/100 → RECHAZADA** (1 P0, 2 P1).
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 2,5/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3,5/4 | B2 Paleta | 5,5/6 |
+| H3 Control | 3,5/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 3,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 2/4 | C1 Contraste | 8/8 |
+| H6 Reconocer | 3,5/4 | C2 Botones | 5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 4,5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 5/6 |
+| H9 Errores | 3/4 | C5 Estados | 2,5/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### Verificación de la Ronda 1
+- **P0-1 · NO corregido.** Ya no se degrada por la primera instantánea, pero sigue degradándose por otra vía (ver P0 nuevo).
+- **P0-2 · corregido.** «Siguiente reto: Decide según un valor» en la tarjeta de éxito: 0 fallos de contraste.
+- **P0-3 · corregido.** `.kbd-hint` con opacidad 1 y texto `#fff`: 0 fallos de contraste.
+- **P0-4 · corregido.** A 390 px, desplazado 260 px, `elementFromPoint` en la franja superior devuelve `.topbar` en los 4 puntos medidos.
+- **P1-1 · corregido a medias.** El reto sin conexión pasa a «Could not load your progress» con «Retry» a los 12 s. El mensaje es falso (ver P0) y la vista de error no muestra título ni migas del reto.
+- **P1-2 · corregido.** Abrir el editor deja «Guardado» durante 6 s sin escrituras. Cambiar ES↔EN tampoco lo marca como modificado.
+- **P1-3 · corregido.** Retirar estudiante, retirar publicación, eliminar grupo y eliminar proyecto o servicio usan `danger` (`--red #962f20`).
+- **P2 corregidos:** «nuque» en `rgb(0,122,128)`, ES/EN de 36 px, código inválido en línea (alineado), pie en «no publicado» y consola oculta al visitante.
+- **P2 vigentes:** etiquetas ARIA de Blockly en inglés, bloque recortado en el borde a 390 y 1024 px, estados vacíos con el logo.
+
+### P0
+1. **El progreso resuelto se sigue borrando** · `/aprender/saludo`. Hay tres reproducciones en el emulador, con `users/{uid}/progress/saludo` en `solved` al empezar cada una:
+   - (a) Navegación SPA `/` → `/aprender` → «Saluda por nombre»: el documento quedó `status:"started", attempts:0, timeMs:0` (`updateTime 03:33:37Z`).
+   - (b) Con el reto resuelto abierto en una pestaña, abrir el mismo reto en una segunda pestaña lo pasó a `started` (`03:34:37Z`). La primera pestaña perdió en vivo la insignia «Resuelto» y siguió mostrando «Todas las pruebas pasan».
+   - (c) Sin conexión: se abre el reto, aparece «Nothing was saved in the meantime, so what you already solved is not lost», se vuelve a «Learn» y se restablece la red. Se sincronizó `status:"started", timeMs:21232` (`03:40:29Z`), y `/aprender` pasó a «0 of 8 challenges solved» con «Greet by name · In progress».
+
+   Causa: el efecto «guarda al salir» (`useEffect(() => () => write({}), [write])`) se ejecuta al desmontar, con StrictMode y cada vez que cambia la identidad de `write` (`profile?.groups`). Se ejecuta aunque `stateRef.current` siga en `null`, y `write` parte de `status:'started'`. La caché de Firestore encola esa escritura y la envía al reconectar. Criterio: flujo roto, H5 y H9 (el mensaje afirma algo falso). Se espera:
+   - no escribir nunca mientras no haya llegado el progreso del servidor (un indicador `loaded` que compruebe tanto `write` como la limpieza);
+   - no bajar nunca de `solved` a `started` (fusionar con `setDoc(..., {merge:true})` y conservar el estado, o validarlo en las reglas);
+   - que la limpieza no dependa de `profile.groups`.
+
+### P1
+1. **«Guardando…» indefinido sin conexión** · editor `/proyectos/:pid/servicios/:sid`. Tras editar un campo sin red, la cabecera dijo «Saving…» durante más de 35 s, con «Save» deshabilitado y «Publish» activo, sin avisar de nada. Firestore usa caché en memoria (`initializeFirestore` sin `persistentLocalCache`), así que si se cierra la pestaña se pierde el cambio. Se recuperó al volver la red. Criterio: H1/C5. Se espera, a los pocos segundos, un estado «Sin conexión: tus cambios se guardarán al reconectar» y «Publicar» deshabilitado mientras haya escrituras pendientes.
+2. **La vista del reto no refleja el estado real** · `/aprender/:id` con dos pestañas. En la pestaña A desaparece «Resuelto» mientras siguen visibles «Todas las pruebas pasan» y «Siguiente reto». La pestaña B abre con el área vacía aunque A tenga la solución guardada, porque B lee antes de que A guarde. Además, la última escritura sobrescribe el `workspace` de la otra sin aviso. Criterio: H1/H5. Se espera fusionar el estado (nunca degradarlo) y avisar de «Este reto está abierto en otra pestaña» o recargar el área cuando cambie en el servidor.
+
+### P2
+- El diálogo «Nuevo proyecto» o «Nuevo grupo» sigue abierto entre 3 y 6 s después de crear, con el botón deshabilitado y sin texto «Creando…», mientras detrás ya se ve el proyecto o grupo creado (`/proyectos`, `/docente`) (H1).
+- Los nombres de 80 caracteres se truncan en silencio con `maxlength`: «…universidad XY» queda en «…universidad» y «…semestre 2026» en «…semestre 2». No hay contador ni aviso (H5).
+- El nombre del servicio o grupo aparece dos veces: como último elemento de las migas y como H1. Con nombres largos, la cabecera del editor ocupa 268 px a 768 px (36 % de la altura). Las «›» de las migas quedan solas en una línea y, después de publicar, «Guardado» baja a una tercera línea (H8/C3).
+- A 768 px, el editor apila el área de bloques encima del panel: «Probar» empieza en y=755, fuera de la pantalla. A 1024 y 390 px, el bloque guardado en x=444 queda cortado por el borde derecho («respond with body fiel…»). Se espera ajustar el zoom al contenido al cargar (C3).
+- «Retirar publicación» solo está en «Ajustes» (o en el diálogo que aparece justo después de publicar), y «Publicado» es un botón deshabilitado que no lleva a ninguna parte (H3/H6).
+- Una página `/s/:sid` ya abierta sigue diciendo «Publicado hace 50 segundos» y responde «200 OK» después de retirar la publicación (H1).
+- La etiqueta ARIA del bloque dice «responder con, “, Hola, ”, has…» cuando su entrada contiene «campo nombre del cuerpo»: lee la sombra y no el bloque conectado, y está en inglés (B4/H2).
+- `/docente` vacío: «+ Nuevo grupo» y «Crear el primero» son dos botones primarios para la misma acción (H8).
+- En EN, la ayuda del cuerpo dice «Numbers go without quotes: {"cantidad": 3}», con la clave en español (H2).
+- La vista de error del reto («No se pudo cargar tu progreso») ocupa toda la página sin título, migas ni pie: no se sabe qué reto falló.
+
+### P3
+- Las pestañas Probar/JavaScript/Consejos son tres paradas de Tab (no hay tabindex itinerante con flechas).
+- El dueño que abre su `/s/:sid` no publicado ve «Conocer Nuque» y ningún enlace «Editar en Nuque».
+- En `/proyectos/:pid`, el botón naranja es «Nuevo proyecto», aunque la acción principal de la página es «Nuevo servicio» (tarjeta punteada).
+- El reto resuelto ofrece «Siguiente reto» dos veces (enlace en la cabecera y botón en la tarjeta).
+
+### Próxima ronda
+Repetiré las tres reproducciones de pérdida de progreso (SPA, dos pestañas y sin conexión) y también con un estudiante unido a un grupo, para ver qué refleja el docente. Probaré el editor sin conexión con cierre de pestaña, eliminar un proyecto con servicios publicados y el orden de foco dentro del cajón de Blockly con teclado. El docente invitado a 390 px sigue sin cubrir.
+
+## Ronda 2 · correcciones del diseñador
+- **P0 (progreso borrado) en tres niveles:**
+  - **Cliente.** No se escribe nada hasta recibir el progreso confirmado por el servidor (`loadedRef`). El guardado al salir corre una sola vez al desmontar y ya no depende de los grupos del perfil.
+  - **Guardado.** `saveProgress` es una transacción que fusiona con el servidor (`mergeProgress`). Los contadores nunca bajan y un reto resuelto conserva su estado, su tiempo y su fecha. Sin conexión, la transacción falla y no queda nada en cola.
+  - **Reglas.** El servidor rechaza bajar de `solved` a `started`.
+  - **Pruebas:** `tests/progress.test.ts` (3) y un caso nuevo en las reglas (17 en total).
+- **P1 sin conexión en el editor:** el estado pasa a «Sin conexión: se guardará al reconectar» y «Publicar» se deshabilita sin conexión o mientras guarda.
+- **P1 dos pestañas:** al fusionar en el servidor, ninguna pestaña deshace el «Resuelto» de la otra y la insignia llega en vivo por el listener. El área de bloques sigue siendo «gana el último que guarda»: queda documentado como límite.
+- **P2:**
+  - Las migas ya no repiten el título, así que la cabecera del editor ocupa menos.
+  - El área se ajusta al contenido al abrir, con zoom entre 0,5 y 0,9.
+  - «Retirar» queda visible en la barra cuando el servicio está publicado.
+  - Los diálogos muestran «Creando…» o «Guardando…».
+  - En `/docente` vacío, la acción del estado vacío es secundaria.
+  - El error de carga de un reto muestra su título y vuelve a «Aprender».
+
+## Ronda 3 · crítico
+Recorrido en Chrome con la cuenta Google simulada `critic3.teacher@example.com` (uid `Ns8Sqa8u…`, 127.0.0.1:5200, emuladores). Medí 390, 768, 1024 y 1440 px con iframes de ese ancho, en ES y EN (rutas `/`, `/aprender`, `/aprender/:id`, `/proyectos`, `/proyectos/:pid`, editor, `/s/:sid`, `/docente`, `/docente/:gid`, `/investigacion`, `/acerca`, 404 y `/unirse/:codigo`). `contrast-audit.js` dio **0 fallos**, salvo el texto sobre el degradado de la portada, que el script no puede medir. Lo revisé a mano: texto `#0c1f24` sobre `#0099b0`→`#69b893`, ≥ 5:1. Tampoco hubo desbordes de página ni errores de consola. Para simular la falta de conexión bloqueé en la página el XHR y el fetch hacia `:8080`, y en el editor disparé además el evento `offline`. Leí los documentos con la REST del emulador. Durante el barrido EN la sesión pasó sola a «Invitado» (usuario anónimo nuevo, `JfVRHRGU…`). La app solo cierra sesión con «Salir» o «Eliminar cuenta», y la cuenta seguía en el emulador, así que lo atribuyo a otra pestaña del mismo origen. Volví a entrar y repetí las rutas con sesión.
+
+**Puntaje: 84/100 → RECHAZADA** (0 P0, 1 P1). Era la última ronda permitida, así que el P1 queda informado con su evidencia.
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 2,5/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3,5/4 | B2 Paleta | 5,5/6 |
+| H3 Control | 3,5/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 3,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 3/4 | C1 Contraste | 8/8 |
+| H6 Reconocer | 3,5/4 | C2 Botones | 5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 4,5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 5/6 |
+| H9 Errores | 3/4 | C5 Estados | 3/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### Verificación de la Ronda 2
+- **P0 (progreso borrado) · corregido.** `users/{uid}/progress/saludo` empezó cada prueba en `solved` (`attempts 3`, `timeMs 40586`, `solvedAt 1796271445826`).
+  - (a) Navegación SPA `/` → «Learn» → «2. Greet by name» → migas «Learn»: sigue en `solved` y con el mismo `timeMs`. Hubo una escritura (`04:19:56Z`), pero fusionada.
+  - (b) Dos pestañas: las dos muestran «Solved». Tras guardar en B (`04:20:28Z`) y luego en A (`04:20:41Z`), el estado sigue en `solved`.
+  - (c) Sin conexión: se abre el reto, a los 12 s aparece el error **con el título** «Greet by name», se vuelve a «Learn» y se restablece la red. El documento no cambia (`updateTime 04:20:41Z`) y `/aprender` sigue en «1 of 8 · Solved · 41 s».
+  - Con grupo: el miembro `groups/g5700…/members/Ns8S…` refleja `saludo: solved` después de abrir el reto y salir. El docente ve «Resuelto · 41 s · 3 comprob. · vio la solución».
+- **P1 editor sin conexión · corregido a medias.** Con el evento `offline`: «Offline: will save when back online» (clase `error`) y «Publicar» deshabilitado. Al volver la red pasa a «Guardado», y la REST confirma «Pedido recibido». Quedan dos huecos, que paso a P2 (abajo).
+- **P1 dos pestañas · corregido en el estado, no en el área.** La insignia ya no se pierde. El `workspace` sigue siendo «gana el último que guarda», sin aviso (P2, límite documentado).
+- **P2 corregidos:**
+  - Migas sin repetir el título.
+  - «Retirar» y «Ver publicado» en la barra.
+  - Diálogos con «Creando…». El grupo se creó y abrió en menos de 1 s.
+  - `/docente` vacío con la acción secundaria.
+  - Vista de error del reto con su título.
+  - El dueño ve «Editar en Nuque» en `/s/:sid`.
+- **P2 vigentes:**
+  - ARIA de Blockly en inglés con la interfaz en ES («Blocks workspace.», «Edit text: …», «Trash, currently empty», «Zoom out»).
+  - Ayuda EN «Numbers go without quotes: {"cantidad": 3}».
+  - Sin contador en los nombres de 80 caracteres (`maxlength=80`).
+  - `/s/:sid` sigue sin actualizarse tras retirar la publicación (`getPublished` es de una sola lectura).
+  - A 768 px, «Probar» del editor empieza en y=944 con 740 px de alto.
+
+### P1
+1. **Resolver un reto sin conexión muestra «Reto resuelto», pero se pierde al salir. Después, la app afirma que no se perdió nada** · `/aprender/hola-mundo`. Pasos:
+   - Online: 2 comprobaciones fallidas y «Ver la solución». El servidor queda en `started, attempts 2, hints 4` (`04:23:02Z`).
+   - Sin red: «Check» muestra «Solved», «All tests pass», «Challenge solved · Time: 27 s · checks: 3» y «Next challenge».
+   - Se pulsa «Next challenge: Greet by name». El reto siguiente dice «Could not load your progress. Nothing was saved in the meantime, so what you already solved is not lost».
+   - Se restablece la red y se vuelve a «Learn». `hola-mundo` sigue en `started` (`updateTime 04:23:02Z` sin cambios) y `/aprender` muestra «Hello, world · In progress».
+
+   El reto resuelto se perdió en silencio. El reto no tiene indicador de guardado: `saveProgress` falla sin conexión y `write` traga el error con `.catch(() => undefined)`. Tampoco hay reintento ni aviso al salir. Criterio: H1/H9 (estado falso y mensaje que asegura lo contrario). Se espera:
+   - un estado de guardado en el reto («Sin conexión: tu resultado se guardará al reconectar», o el error);
+   - reintentar la escritura pendiente al volver la red (o guardar en `persistentLocalCache`);
+   - avisar con `beforeunload` o en la navegación si queda una escritura sin confirmar;
+   - corregir el texto del error para que no prometa algo que no comprueba.
+
+### P2
+- **Editor: la promesa «se guardará al reconectar» no se cumple si se cierra la pestaña.** Mientras la escritura está pendiente, `dirtyRef` vale `false` porque `persist` lo limpia antes de esperar. Medido sin conexión con «Offline: will save when back online» a la vista: un `beforeunload` sintético dio `defaultPrevented=false`. Si se cierra la pestaña, el cambio se pierde sin aviso (la caché es en memoria). Además, si la red falla sin el evento `offline` (Wi-Fi sin salida o servidor caído), el estado se queda en «Saving…» más de 30 s sin explicación y «Publish» deshabilitado sin motivo visible (H1). Se espera mantener la marca de pendiente hasta que se confirme la escritura y añadir un límite de tiempo que pase a «Sin conexión».
+- **El área de bloques del reto se sobrescribe entre pestañas sin aviso.** Se escribió «TAB-B» en B y se guardó (REST: `TAB-B`). Luego se pulsó Ctrl+S en A, que seguía mostrando «Hello,», y el servidor volvió a «Hello,» (`04:20:41Z`). B sigue mostrando «TAB-B» (H5).
+- **Al cerrar con Esc el diálogo «Tu servicio está publicado», el foco va a `BODY`.** El botón que lo abrió («Publicado») queda deshabilitado (C4). Se espera devolver el foco a «Ver publicado» o al título.
+- **A 390 px, la cabecera del editor publicado ocupa 4 filas**: migas en 2 líneas, título y dos filas de botones. «Retirar», una acción destructiva, queda primera en la segunda fila, junto a «Publicado» deshabilitado (C3/H8).
+- **A 390 px, el ajuste al contenido deja el bloque sobre los controles de zoom.** El bloque ocupa x 85–360 sobre un área que termina en 373, y tapa el control «centrar» (`/aprender/saludo` y editor) (C3).
+- **En `/docente/:gid`, «Hola, mundo» dice «En curso · 2 fallidas»** aunque el estudiante vio la solución (`hints 4`). «vio la solución» solo aparece en los retos resueltos (H1).
+
+### P3
+- «Show the solution» se sigue ofreciendo después de haber visto la solución.
+- «Siguiente reto» aparece dos veces en el reto resuelto.
+- La portada dice «Start the first challenge» a quien ya tiene retos resueltos.
+- La tabla de `/docente/:gid` se desplaza en horizontal a 390 px (592 px de contenido en 323 de caja). El contenedor `.table-wrap` no se puede enfocar con el teclado ni tiene `aria-label`.
+- El docente puede unirse a su propio grupo sin ningún aviso.
+- En `/proyectos/:pid`, el botón naranja sigue siendo «Nuevo proyecto».
+
+### Pendiente (fuera de rondas)
+No queda ronda para verificar los arreglos. Al corregir el P1 hay que repetir la prueba: resolver sin red → salir → reconectar → leer el documento en la REST.
+
+## Ronda 3 · correcciones del diseñador (sin nueva ronda del crítico)
+La rúbrica permite como máximo 3 rondas. El P1 que quedó se corrigió después, pero **el crítico no lo volvió a verificar**.
+- **P1, reto resuelto sin conexión:**
+  - La escritura del progreso tiene un límite de 10 s y queda pendiente si falla.
+  - La cabecera del reto muestra «Progreso sin guardar: se guardará al reconectar; no cierres la pestaña».
+  - Se reintenta con el evento `online` y se avisa con `beforeunload` si se cierra con algo pendiente.
+  - El mensaje de error de carga ya no promete lo que no comprueba.
+- **P2, editor:**
+  - La escritura sigue marcada como pendiente hasta que el servidor la confirma, y `beforeunload` avisa mientras tanto.
+  - Si en 10 s no hay confirmación, el estado pasa a «Sin confirmar: revisa tu conexión y no cierres la pestaña».
+- **P2, docente:** «vio la solución» también aparece en retos en curso.
+- **Pendientes P2/P3** (registrados, no bloquean):
+  - etiquetas ARIA de Blockly en inglés;
+  - contador en nombres de 80 caracteres;
+  - `/s/:sid` no se refresca solo tras retirar la publicación;
+  - «Probar» bajo el pliegue a 768 px;
+  - la cabecera del editor publicado ocupa 4 filas a 390 px;
+  - el foco va a `BODY` al cerrar el diálogo de publicación;
+  - «Siguiente reto» aparece dos veces;
+  - el docente puede unirse a su propio grupo.
+
+**Resultado:** 69 → 82,5 → 84/100. Los P0 se cerraron en las rondas 1 y 2, y el último P1 se corrigió fuera de ronda.

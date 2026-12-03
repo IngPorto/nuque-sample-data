@@ -1,0 +1,11 @@
+node_modules
+dist
+.firebase
+*.log
+.env
+.env.*
+.DS_Store
+
+# emuladores de Firebase
+*-debug.log
+firebase-export-*

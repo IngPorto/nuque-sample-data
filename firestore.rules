@@ -1,0 +1,144 @@
+rules_version = '2';
+
+// Reglas de Nuque (ver docs/adr/0006). Principios:
+// - cada persona lee y escribe solo lo suyo (owner == uid);
+// - lo publicado (published/{sid}) es de lectura pública y solo su dueño lo escribe;
+// - crear un grupo docente exige una cuenta vinculada (no anónima);
+// - quien se une a un grupo demuestra que conoce el código y solo escribe su propio documento de miembro;
+// - el docente lee los miembros de sus grupos; ve el alias, nunca el correo;
+// - tamaños acotados para proteger la cuota gratuita.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function notAnonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function incoming() { return request.resource.data; }
+    function ownsIncoming() { return signedIn() && incoming().owner == request.auth.uid; }
+    function ownsExisting() { return signedIn() && resource.data.owner == request.auth.uid; }
+    function ownerUnchanged() { return incoming().owner == resource.data.owner; }
+    function shortText(v, max) { return v is string && v.size() <= max; }
+    function now() { return incoming().updatedAt is int; }
+
+    // ───────── perfil ─────────
+    match /users/{uid} {
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && incoming().keys().hasOnly(['alias', 'lang', 'groups', 'createdAt', 'updatedAt'])
+        && shortText(incoming().alias, 40)
+        && incoming().lang in ['es', 'en']
+        && incoming().groups is list && incoming().groups.size() <= 20;
+
+      // progreso en la ruta de retos
+      match /progress/{challengeId} {
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid)
+          && incoming().keys().hasOnly(['status', 'attempts', 'failed', 'hints', 'timeMs', 'startedAt', 'solvedAt', 'workspace', 'updatedAt'])
+          && incoming().status in ['started', 'solved']
+          // un reto resuelto no vuelve a «en curso»
+          && (resource == null || resource.data.status != 'solved' || incoming().status == 'solved')
+          && incoming().attempts is int && incoming().failed is int && incoming().hints is int && incoming().timeMs is int
+          && (!('workspace' in incoming()) || shortText(incoming().workspace, 200000));
+      }
+    }
+
+    // ───────── proyectos y servicios ─────────
+    match /projects/{pid} {
+      allow read, delete: if ownsExisting();
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if ownsIncoming() && validProject();
+      allow update: if ownsExisting() && ownerUnchanged() && validProject();
+      function validProject() {
+        return incoming().keys().hasOnly(['owner', 'name', 'description', 'createdAt', 'updatedAt'])
+          && shortText(incoming().name, 80) && incoming().name.size() > 0
+          && shortText(incoming().description, 500) && now();
+      }
+    }
+
+    match /services/{sid} {
+      allow read, delete: if ownsExisting();
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if ownsIncoming() && validService();
+      allow update: if ownsExisting() && ownerUnchanged() && validService();
+      function validService() {
+        return incoming().keys().hasOnly(['owner', 'projectId', 'name', 'description', 'method', 'workspace', 'code', 'params', 'publishedAt', 'publishedCode', 'createdAt', 'updatedAt'])
+          && shortText(incoming().name, 80) && incoming().name.size() > 0
+          && shortText(incoming().description, 500)
+          && incoming().method in ['GET', 'POST']
+          && shortText(incoming().workspace, 200000)
+          && shortText(incoming().code, 100000)
+          && incoming().params is list && incoming().params.size() <= 20
+          && get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.owner == request.auth.uid
+          && now();
+      }
+    }
+
+    // Versión publicada de un servicio: cualquiera la lee por su id (no se pueden listar).
+    match /published/{sid} {
+      allow get: if true;
+      allow list: if false;
+      allow delete: if ownsExisting();
+      allow create: if ownsIncoming() && validPublished()
+        && get(/databases/$(database)/documents/services/$(sid)).data.owner == request.auth.uid;
+      allow update: if ownsExisting() && ownerUnchanged() && validPublished();
+      function validPublished() {
+        return incoming().keys().hasOnly(['owner', 'name', 'description', 'method', 'code', 'params', 'publishedAt'])
+          && shortText(incoming().name, 80)
+          && shortText(incoming().description, 500)
+          && incoming().method in ['GET', 'POST']
+          && shortText(incoming().code, 100000)
+          && incoming().params is list && incoming().params.size() <= 20
+          && incoming().publishedAt is int;
+      }
+    }
+
+    // ───────── modo docente ─────────
+    // Código para unirse: se consulta por su valor exacto (get), nunca se lista.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if notAnonymous() && ownsIncoming()
+        && incoming().keys().hasOnly(['owner', 'gid', 'name', 'challenges'])
+        && code.matches('^[A-Z0-9]{6}$')
+        && get(/databases/$(database)/documents/groups/$(incoming().gid)).data.owner == request.auth.uid;
+      allow update: if notAnonymous() && ownsExisting() && ownerUnchanged()
+        && incoming().gid == resource.data.gid
+        && incoming().keys().hasOnly(['owner', 'gid', 'name', 'challenges']);
+      allow delete: if ownsExisting();
+    }
+
+    match /groups/{gid} {
+      function group() { return get(/databases/$(database)/documents/groups/$(gid)).data; }
+      function isMember() { return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid)); }
+
+      allow get: if ownsExisting() || isMember();
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if notAnonymous() && ownsIncoming() && validGroup();
+      allow update: if notAnonymous() && ownsExisting() && ownerUnchanged()
+        && incoming().joinCode == resource.data.joinCode && validGroup();
+      allow delete: if ownsExisting();
+      function validGroup() {
+        return incoming().keys().hasOnly(['owner', 'ownerName', 'name', 'joinCode', 'challenges', 'createdAt', 'updatedAt'])
+          && shortText(incoming().name, 80) && incoming().name.size() > 0
+          && shortText(incoming().ownerName, 80)
+          && incoming().joinCode.matches('^[A-Z0-9]{6}$')
+          && incoming().challenges is list && incoming().challenges.size() <= 30;
+      }
+
+      match /members/{uid} {
+        // El estudiante lee y escribe su propio documento; el docente lee y retira miembros de su grupo.
+        allow get: if isMe(uid) || group().owner == request.auth.uid;
+        allow list: if signedIn() && group().owner == request.auth.uid;
+        allow create: if isMe(uid) && validMember()
+          && get(/databases/$(database)/documents/joinCodes/$(incoming().joinCode)).data.gid == gid;
+        allow update: if isMe(uid) && validMember() && incoming().joinCode == resource.data.joinCode;
+        allow delete: if isMe(uid) || group().owner == request.auth.uid;
+        function validMember() {
+          return incoming().keys().hasOnly(['alias', 'joinCode', 'joinedAt', 'progress', 'updatedAt'])
+            && shortText(incoming().alias, 40) && incoming().alias.size() > 0
+            && incoming().progress is map && incoming().progress.size() <= 30;
+        }
+      }
+    }
+  }
+}
