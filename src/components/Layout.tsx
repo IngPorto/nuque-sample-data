@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { flushPending, pendingEntries, subscribePending } from '../data/progressQueue'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Logo } from './Logo'
 import { BookGlyph, CloseGlyph, FlaskGlyph, FolderGlyph, MenuGlyph, UsersGlyph } from './Glyphs'
@@ -36,6 +37,7 @@ export function Layout() {
           </div>
         </div>
       </header>
+      <PendingBanner />
       <main id="contenido" tabIndex={-1}>
         <Suspense fallback={<div className="loading-page"><Spinner label={L('Cargando…', 'Loading…')} /></div>}><Outlet /></Suspense>
       </main>
@@ -157,5 +159,42 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
           finally { setBusy(false) }
         }} />
     </>
+  )
+}
+
+/**
+ * Progreso de retos pendiente de guardar (cola global, ver data/progressQueue.ts): aviso visible en toda la app,
+ * reintento al volver la red y cada 15 s, y advertencia si se intenta cerrar la pestaña.
+ */
+function PendingBanner() {
+  const { L } = useLang()
+  const { user } = useAuth()
+  const entries = useSyncExternalStore(subscribePending, pendingEntries)
+  const mine = entries.filter(e => e.uid === user?.uid)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!user) return
+    void flushPending(user.uid)
+    const retry = () => { void flushPending(user.uid) }
+    const t = setInterval(() => { setNow(Date.now()); retry() }, 15000)
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    window.addEventListener('online', retry)
+    return () => { clearInterval(t); clearInterval(tick); window.removeEventListener('online', retry) }
+  }, [user])
+  useEffect(() => {
+    if (!mine.length) return
+    const onBefore = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', onBefore)
+    return () => window.removeEventListener('beforeunload', onBefore)
+  }, [mine.length])
+  // Aviso inmediato sin conexión; con conexión, solo si tarda más de 1,5 s (una escritura normal no lo muestra).
+  const show = mine.length > 0 && (!navigator.onLine || mine.some(e => now - e.since > 1500))
+  if (!show) return null
+  return (
+    <div className="pending-banner" role="status">
+      {L(`Tu progreso en ${mine.length === 1 ? '1 reto' : `${mine.length} retos`} todavía no se ha guardado. Se guardará solo al volver la conexión; no borres los datos del navegador.`,
+        `Your progress in ${mine.length === 1 ? '1 challenge' : `${mine.length} challenges`} has not been saved yet. It will save on its own when you are back online; do not clear the browser data.`)}
+      <button className="btn btn-secondary btn-sm" onClick={() => { void flushPending(user?.uid) }}>{L('Reintentar ahora', 'Retry now')}</button>
+    </div>
   )
 }

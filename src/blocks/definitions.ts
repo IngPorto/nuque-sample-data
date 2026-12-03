@@ -107,7 +107,7 @@ export function collectInputs(ws: Blockly.Workspace): { query: string[]; body: s
 
 // ───────── análisis estático: buenas prácticas ─────────
 export type AdviceCode = 'empty' | 'loop-var-modified' | 'loop-direction' | 'no-response' | 'several-stacks' | 'missing-value' | 'unchecked-param' | 'status-after-send'
-export interface Advice { code: AdviceCode; blockId?: string }
+export interface Advice { code: AdviceCode; blockId?: string; detail?: { from: string; to: string } }
 
 const RESPONDERS = ['nq_send', 'nq_json', 'nq_redirect']
 
@@ -136,7 +136,16 @@ export function analyze(ws: Blockly.Workspace): Advice[] {
   }
   // Con límites que no son números fijos, Blockly decide la dirección al ejecutar: si el inicio supera al final, cuenta hacia atrás.
   const dynamicLoop = all.find(b => b.type === 'controls_for' && ['FROM', 'TO'].some(n => b.getInputTargetBlock(n)?.type !== 'math_number'))
-  if (dynamicLoop) out.push({ code: 'loop-direction', blockId: dynamicLoop.id })
+  if (dynamicLoop) {
+    const name = (n: string) => {
+      const t = dynamicLoop.getInputTargetBlock(n)
+      if (!t) return '…'
+      if (t.type === 'math_number') return String(t.getFieldValue('NUM'))
+      if (t.type === 'variables_get') return t.getField('VAR')?.getText() ?? '…'
+      return '…'
+    }
+    out.push({ code: 'loop-direction', blockId: dynamicLoop.id, detail: { from: name('FROM'), to: name('TO') } })
+  }
   for (const b of all) {
     if (b.type !== 'nq_status' && b.type !== 'nq_type') continue
     let prev = b.getPreviousBlock()

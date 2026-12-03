@@ -9,7 +9,8 @@ import { generateCode, saveOf } from '../blocks/definitions'
 import { CHALLENGES, challengeById, type Challenge, type ChallengeTest } from '../learn/challenges'
 import { grade, type TestResult } from '../learn/grade'
 import { runService } from '../runtime/sandbox'
-import { saveProgress, watchProgress } from '../data/db'
+import { watchProgress } from '../data/db'
+import { queueProgress } from '../data/progressQueue'
 import type { Progress } from '../data/types'
 import { useEnsureUser } from '../firebase/auth'
 import { duration, useLang } from '../i18n'
@@ -47,8 +48,6 @@ function ChallengeWorkbench({ challenge }: { challenge: Challenge }) {
   const saveTimer = useRef<number>()
   // No se escribe nada hasta tener el progreso confirmado por el servidor (ver ronda 2 del crítico).
   const loadedRef = useRef(false)
-  const pendingRef = useRef<Omit<Progress, 'updatedAt'> | null>(null)
-  const [unsaved, setUnsaved] = useState(false)
   const groupsRef = useRef<string[]>([])
   groupsRef.current = profile?.groups ?? []
 
@@ -99,28 +98,12 @@ function ChallengeWorkbench({ challenge }: { challenge: Challenge }) {
     const next = { ...base, ...patch } as Omit<Progress, 'updatedAt'>
     stateRef.current = { ...next, updatedAt: Date.now() }
     setProgress(stateRef.current)
-    // saveProgress fusiona con lo que haya en el servidor y nunca baja de «resuelto».
-    // Si falla (sin conexión), queda pendiente, se avisa y se reintenta al volver la red.
-    pendingRef.current = next
-    try {
-      await Promise.race([
-        saveProgress(user.uid, challenge.id, next, groupsRef.current),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
-      ])
-      if (pendingRef.current === next) { pendingRef.current = null; setUnsaved(false) }
-    } catch { setUnsaved(true) }
+    // La cola global fusiona en el servidor (nunca baja de «resuelto»), reintenta y avisa en toda la app.
+    await queueProgress(user.uid, challenge.id, next, groupsRef.current)
   }, [user, challenge.id, wb.wsRef])
   const writeRef = useRef(write)
   writeRef.current = write
 
-  // reintento al reconectar y aviso si se intenta cerrar con progreso sin guardar
-  useEffect(() => {
-    const retryPending = () => { const p = pendingRef.current; if (p && user) void saveProgress(user.uid, challenge.id, p, groupsRef.current).then(() => { if (pendingRef.current === p) { pendingRef.current = null; setUnsaved(false) } }).catch(() => setUnsaved(true)) }
-    const onBefore = (e: BeforeUnloadEvent) => { if (pendingRef.current) { e.preventDefault(); e.returnValue = '' } }
-    window.addEventListener('online', retryPending)
-    window.addEventListener('beforeunload', onBefore)
-    return () => { window.removeEventListener('online', retryPending); window.removeEventListener('beforeunload', onBefore) }
-  }, [user, challenge.id])
 
   // crea el registro «en curso» al abrir el reto por primera vez (solo con datos del servidor)
   useEffect(() => { if (user && progress === null && loadedRef.current) void write({}) }, [user, progress, write])
@@ -183,7 +166,6 @@ function ChallengeWorkbench({ challenge }: { challenge: Challenge }) {
             <h1>{pick(challenge.title)}</h1>
             <span className={`method method-${challenge.method}`}>{challenge.method}</span>
             {solved && <span className="badge badge-ok"><Check size={14} /> {L('Resuelto', 'Solved')}</span>}
-            {unsaved && <span className="save-state error" role="status">{L('Progreso sin guardar: se guardará al reconectar; no cierres la pestaña', 'Progress not saved: it will save when back online; keep this tab open')}</span>}
             {solved && nextChallenge && !(results?.every(r => r.pass)) && <Link className="small" to={`/aprender/${nextChallenge.id}`}>{L('Siguiente reto', 'Next challenge')} →</Link>}
           </div>
         </div>

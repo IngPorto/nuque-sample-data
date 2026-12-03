@@ -53,6 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.uid])
 
   const ensureUser = useCallback(async () => {
+    // Antes de decidir que no hay sesión hay que esperar a que Firebase restaure la guardada; si no, un enlace
+    // abierto en frío (p. ej. /unirse/CODIGO) reemplazaba la sesión de Google por una anónima nueva.
+    await auth.authStateReady()
     if (auth.currentUser) return auth.currentUser
     pending.current ??= signInAnonymously(auth).then(c => c.user).finally(() => { pending.current = null })
     return pending.current

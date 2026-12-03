@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeProgress } from '../src/data/db'
+import { mergeProgress } from '../src/data/merge'
 
 describe('mergeProgress', () => {
   const solved = { status: 'solved' as const, attempts: 3, failed: 2, hints: 1, timeMs: 60_000, startedAt: 10, solvedAt: 99, updatedAt: 100 }

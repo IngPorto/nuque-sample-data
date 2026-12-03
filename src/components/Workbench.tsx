@@ -50,6 +50,13 @@ export function useWorkbench() {
 
 export function AdviceList({ advice, onGoTo }: { advice: Advice[]; onGoTo: (id?: string) => void }) {
   const { L } = useLang()
+  const loopText = (a: Advice) => {
+    const f = a.detail?.from ?? '…', t = a.detail?.to ?? '…'
+    const extra = /^-?\d+$/.test(f) ? (Number(f) === 0 ? L(` vueltas: ${t} + 1`, ` passes: ${t} + 1`) : Number(f) === 1 ? L(` vueltas: ${t}`, ` passes: ${t}`) : '') : ''
+    return L(
+      `«contar con» pasa por todos los números desde ${f} hasta ${t}, incluidos los dos extremos${extra ? ` (${extra.trim()})` : ''}. Si ${f} termina siendo mayor que ${t}, cuenta hacia atrás. Para repetir algo exactamente N veces usa «repetir N veces».`,
+      `"count with" goes through every number from ${f} to ${t}, both ends included${extra ? ` (${extra.trim()})` : ''}. If ${f} ends up greater than ${t}, it counts backwards. To repeat something exactly N times use "repeat N times".`)
+  }
   const text: Record<Advice['code'], string> = {
     'loop-var-modified': L('Dentro de «contar con» cambias la misma variable que cuenta el ciclo. El ciclo ya la aumenta en cada vuelta, así que se salta valores y da menos vueltas de las que esperas. Usa otra variable o quita ese bloque.', 'Inside "count with" you change the same variable the loop counts with. The loop already increases it on every pass, so it skips values and runs fewer times than you expect. Use another variable or remove that block.'),
     'loop-direction': L('«contar con … desde … hasta …» incluye ambos extremos y, si el inicio queda mayor que el final, cuenta hacia atrás (por eso el JavaScript compara el inicio con el final antes del ciclo). Para repetir algo N veces usa «repetir N veces».', '"count with … from … to …" includes both ends and, if the start ends up greater than the end, counts backwards (that is why the JavaScript compares start and end before the loop). To repeat something N times use "repeat N times".'),
@@ -66,7 +73,7 @@ export function AdviceList({ advice, onGoTo }: { advice: Advice[]; onGoTo: (id?:
       {advice.map(a => (
         <li key={a.code}>
           <BulbGlyph size={18} aria-hidden />
-          <span>{text[a.code]}</span>
+          <span>{a.code === 'loop-direction' ? loopText(a) : text[a.code]}</span>
           {a.blockId && <button className="btn btn-secondary btn-sm" onClick={() => onGoTo(a.blockId)}>{L('Ver', 'Show')}</button>}
         </li>
       ))}

@@ -280,3 +280,110 @@ Un programa para contar letras con «contar con i desde 0 hasta tamano» y «añ
 - `loop-var-modified`: avisa cuando se cambia la variable del ciclo dentro de «contar con». Hace saltar valores.
 - `loop-direction`: explica que «contar con» incluye ambos extremos y cuenta hacia atrás si el inicio supera al final. Por eso el JavaScript generado compara inicio y final antes del ciclo (`if (0 > tamano) i_inc = -i_inc`). Para N repeticiones conviene «repetir N veces».
 - Pruebas: `tests/loop-advice.test.ts`.
+
+## Ronda 4 · crítico (verificación)
+Ronda extra pedida por el usuario para verificar las correcciones posteriores a la ronda 3. Recorrí la app en Chrome con la cuenta Google simulada `critic4.teacher@example.com` (uid `8uNX4G2E…`, 127.0.0.1:5200, emuladores).
+- **Sin conexión:** bloqueé en la página el XHR y el fetch hacia `:8080`. En unas pruebas disparé además `offline`/`online` y en otras no. Leí los documentos con la REST del emulador.
+- **Ventana:** no se pudo redimensionar (`resize_window` no cambió `innerWidth`), así que medí 390, 768, 1024 y 1440 px con iframes.
+- **Barrido de regresión:** 56 pantallas en ES y 48 en EN, con `contrast-audit.js` en cada una:
+  - 0 fallos de contraste y 0 desbordes horizontales;
+  - lo único no medible es el texto sobre el degradado de la portada, ya revisado a mano en la ronda 3;
+  - también corrí el script en el reto fallido, con pista y resuelto, y en el editor con consejos y con el diálogo de publicar: 0 fallos;
+  - no hubo errores de consola en el periodo registrado.
+- **Datos de prueba creados:** el proyecto «Proyecto de la cuarta ronda…» (80 caracteres), el servicio `sab04c4a…` y el grupo `gc1bb995…` (código `K4RJRZ`). Además, un miembro ficticio `fakeStudent4` escrito con la REST.
+
+**Puntaje: 84/100 → RECHAZADA** (1 P0, 1 P1).
+| Criterio | Pts | Criterio | Pts |
+|---|---|---|---|
+| H1 Estado | 2,5/4 | B1 Logo tapado | 5/6 |
+| H2 Lenguaje | 3,5/4 | B2 Paleta | 5,5/6 |
+| H3 Control | 3/4 | B3 Intercambio | 3/4 |
+| H4 Consistencia | 3,5/4 | B4 Blockly | 3,5/4 |
+| H5 Prevención | 3/4 | C1 Contraste | 8/8 |
+| H6 Reconocer | 3,5/4 | C2 Botones | 5/6 |
+| H7 Flexibilidad | 3,5/4 | C3 Responsive | 5/6 |
+| H8 Minimalismo | 3/4 | C4 Teclado | 5/6 |
+| H9 Errores | 3/4 | C5 Estados | 3/4 |
+| H10 Ayuda | 3,5/4 | D1 / D2 | 4,5/5 · 4,5/5 |
+
+### Verificación de lo declarado como corregido
+| Corrección | Resultado | Evidencia |
+|---|---|---|
+| P1 R3: reto resuelto sin conexión | **Parcial** | **Sin salir de la página funciona.** El aviso «Progreso sin guardar: se guardará al reconectar; no cierres la pestaña» aparece a los 10,25 s, y `beforeunload` da `defaultPrevented=true`. Con `online`, el aviso desaparece en 0,25 s y `progress/hola-mundo` queda `solved` (`attempts 3`, `solvedAt`, `05:55:53Z`).<br>**La reproducción exacta de la R3 sigue perdiendo el resultado** (ver P1). |
+| Editor: `beforeunload` con escritura sin confirmar | Verificado | Sin red y sin el evento `offline`, `beforeunload` da `defaultPrevented=true`. |
+| Editor: «Sin confirmar» a los 10 s | Verificado | Secuencia de estados: 0 ms «Guardado» → 200 ms «Cambios sin guardar» → 2 010 ms «Guardando…» → 12 047 ms «Sin confirmar: revisa tu conexión…» (clase `error`). Al volver la red pasa a «Guardado». Queda un hueco con «Publicar» (P2). |
+| ARIA de Blockly en español | Parcial | Bloques, campos, papelera y área ya están en español («Editar cantidad a sumar, número: 1», «lista desplegable: Variable «i»», «Papelera, vacía»). Siguen en inglés los controles de zoom: «Zoom out», «Zoom in», «Reset zoom». El área anuncia «0 pilas de bloques» con una pila en pantalla (también en EN: «0 stacks of blocks»). |
+| Contador n/80 | Verificado (P3) | Se ve «80/80» y «34/80» en grupo. El `<span class="hint">` no está enlazado con `aria-describedby`, así que el lector de pantalla no lo anuncia. |
+| `/s/:sid` en vivo | Verificado | La página abierta respondía 9. Al pulsar «Retirar» en el editor pasa sola a «Este servicio no está publicado». |
+| Editor a 768 px | Verificado | El panel queda a la derecha con 320 px; el botón «Probar» está en y=152 con 800 px de alto. |
+| Cabecera del editor a 390 px | Verificado | Las acciones caben en una fila: Ajustes, Guardar (38 px, `aria-label`), Ver publicado (38 px) y Publicado. «Retirar» se oculta. La barra mide 159 px. |
+| Foco al cerrar el diálogo de publicar | **No verificado** | El foco va a `BODY` en tres flujos: Esc tras «Publicar cambios», la X a 390 px y la confirmación de «Retirar». Causa: el botón pasa a «Publicado» deshabilitado **antes** de que se abra el diálogo, así que el foco ya cayó en `BODY`. El diálogo guarda `BODY` como origen, y el respaldo `#contenido` nunca se usa. |
+| Zoom ajustado con margen | Parcial | Con el programa del ciclo, a 390 px el bloque «contar con» llega al borde derecho, queda bajo los controles «centrar» y «+» y se corta («de a 1»). El zoom mínimo de 0,5 impide que el ajuste funcione. A 768 px, los bloques quedan legibles por poco. |
+| «Siguiente reto» una sola vez | Verificado | Tras resolver, solo aparece en la tarjeta. Tras recargar, solo en la cabecera. |
+| Docente abre el código de su grupo | Verificado (con sesión) | Aparece «Este grupo es tuyo · Ver el progreso del grupo». Al abrir el enlace en frío, a veces la sesión se pierde antes de llegar ahí (ver P0). |
+| Tabla de progreso enfocable | Verificado | `tabIndex=0`, `role=region`, `aria-label` «Tabla de progreso (se desplaza en horizontal)». |
+| Ayuda EN del cuerpo | Parcial (aceptado) | «Numbers go without quotes, e.g. {"cantidad": 3}». La clave sigue en español, como decide ADR-0011. |
+| Consejos `loop-var-modified` y `loop-direction` | Verificado (texto P2) | El programa del usuario responde **3** para `palabra=hola`. Salen los dos consejos (pestaña «Consejos 2»). «Ver» del primero resalta `chg_i` («añadir 1 a i»), y el del segundo resalta el ciclo. Quedan problemas de texto y de selección (abajo). |
+
+### P0
+1. **Abrir un enlace `/unirse/:código` en frío puede reemplazar la sesión de Google por una cuenta anónima nueva** · `/unirse/K4RJRZ`.
+   - **Reproducciones:** ocurrió 2 de unas 6 cargas.
+     - Con `critic4` dentro, el emulador de Auth creó el usuario anónimo `iNzgdU9y…` a las `06:04:23Z`, segundos después de abrir el enlace. Después creó `68X6Qv…`. IndexedDB quedó solo con el anónimo.
+     - Al recargar, la cabecera dice «Invitado» y el **dueño del grupo** ve el formulario «Unirme al grupo» de su propio grupo.
+   - **Causa:** `ensureUser()` (`src/firebase/auth.tsx`) consulta `auth.currentUser` antes de que Firebase restaure la sesión persistida, y `JoinGroup` lo llama al montar. Por eso se ejecuta `signInAnonymously`.
+   - **Efecto:** un estudiante con cuenta de Google que abre el enlace del docente se une con una cuenta descartable. El docente lo ve sin progreso y, al volver a entrar con Google, el estudiante ya no está en el grupo. Es probablemente el «Invitado» espontáneo que se vio en la ronda 3.
+   - **Criterio:** flujo roto, H3 y H5.
+   - **Se espera:** `await auth.authStateReady()` (o esperar a `ready`) antes de decidir si crear un usuario anónimo.
+
+### P1
+1. **El reto resuelto sin conexión se sigue perdiendo si se sale con la navegación de la app** · `/aprender/hola-mundo`. Es la reproducción exacta de la R3:
+   - Online: 2 comprobaciones fallidas y «Ver la solución». El servidor queda en `started`, `attempts 2`, `hints 4` (`05:51:59Z`).
+   - Sin red: «Comprobar» muestra «Reto resuelto · 44 s · comprobaciones: 3» y el aviso «Progreso sin guardar…».
+   - Se pulsa «Siguiente reto: Saluda por nombre». En la página nueva no hay aviso, y `beforeunload` da `defaultPrevented=false`.
+   - Se restablece la red. `/aprender/saludo` se recupera solo, pero `hola-mundo` sigue `started` (`updateTime 05:51:59Z` sin cambios), y `/aprender` muestra «0 de 8 retos resueltos · Hola, mundo · En curso».
+
+   **Causa:** `pendingRef` y los listeners `online`/`beforeunload` viven en `ChallengePage` y se pierden al desmontar. El guardado al salir es una transacción que falla sin red. Además, durante los primeros 10 s no hay ningún aviso, así que salir en ese lapso también pierde el resultado.
+
+   **Criterio:** H1/H9. **Se espera:** una cola de progreso pendiente a nivel de app (contexto o módulo, o `persistentLocalCache` con `setDoc` fusionado en vez de transacción), reintentos al volver la red desde cualquier vista, aviso inmediato (sin esperar 10 s) y bloquear o advertir la navegación interna mientras haya algo pendiente.
+
+### P2
+- **«Publicar» sigue activo en «Sin confirmar» y publica a ciegas.** Con la red caída sin el evento `offline`, pulsar «Publicar» no da ninguna respuesta: no hay «Publicando…» ni error. Unos 22 s después, al volver la red, el diálogo «Tu servicio está publicado» aparece por sorpresa. `publish()` espera a `publishService` sin límite de tiempo. «Guardar» también está activo y no hace nada (`dirtyRef` es falso) (H1/H5).
+- **El foco cae en `BODY` al cerrar los diálogos de publicar y retirar** (ver la tabla) (C4).
+- **El zoom al abrir no deja margen a 390 px con programas anchos.** El bloque queda bajo los controles de zoom y se corta (C3).
+- **El texto de `loop-direction` es genérico.** No dice que «desde 0 hasta tamano» da *tamano + 1* vueltas (5 para «hola»), que es el segundo error del caso real: al quitar «añadir 1 a i» el servicio respondería 5, no 4. La frase «(por eso el JavaScript compara el inicio con el final antes del ciclo)» es jerga para este público (H2/H10). Se espera un texto con los valores del bloque, por ejemplo: «Con desde 0 hasta tamano, el ciclo da tamano + 1 vueltas: usa desde 1, o repetir tamano veces».
+- **El ícono de los consejos queda aplastado.** El SVG de 18 px mide 2,4 px de ancho (`flex-shrink: 1` dentro del `li` flex) y se ve como una raya junto al texto (ES y EN). Se espera `flex: none`.
+- **ARIA de Blockly:** los controles de zoom siguen en inglés y «0 pilas de bloques» no coincide con lo que hay en pantalla (B4/H2).
+
+### P3
+- Tras pulsar «Ver» en el segundo consejo quedan **dos** bloques con `blocklySelected`: el ciclo y `chg_i`.
+- Docente: «1 fallidas»; además, en `/docente/:gid` el nombre del grupo sale en las migas y en el H1.
+- La portada y `/aprender` siguen diciendo «Empezar el primer reto» con retos en curso. Se sigue ofreciendo «Ver la solución» después de haberla visto.
+- En `/proyectos/:pid`, el botón naranja sigue siendo «Nuevo proyecto».
+- El contador n/80 no tiene `aria-describedby`.
+- El botón deshabilitado «Publicado» se anuncia como «No hay cambios sin publicar» (`title`).
+
+### Próxima vez
+- Repetir la prueba de pérdida de sesión en `/unirse/:código` con un estudiante real con progreso.
+- Repetir el P1 con «Aprender» en las migas, con «atrás» del navegador y saliendo en menos de 10 s.
+- Publicar sin red con y sin el evento `offline`.
+
+## Ronda 4 · correcciones (verificadas por el autor contra los emuladores, sin nueva ronda del crítico)
+- **P0, sesión reemplazada en `/unirse/:código`:** `ensureUser()` espera `auth.authStateReady()` antes de decidir si crear un usuario anónimo.
+  - Verificado con 7 cargas en frío con sesión de Google: la sesión se mantiene siempre y el emulador no creó ningún usuario anónimo.
+- **P1, progreso pendiente que se perdía al navegar:** cola global `src/data/progressQueue.ts`.
+  - Persiste en `localStorage` y se reintenta al volver la red, cada 15 s y al iniciar sesión.
+  - Muestra un aviso en toda la app: inmediato sin conexión y a los 1,5 s si la escritura tarda.
+  - Advierte con `beforeunload`.
+  - Verificado con los pasos exactos de la ronda 4: resolver sin red → ir a «Aprender» → reconectar. El aviso se ve en el reto y en la lista, y el documento queda `solved` en el servidor.
+  - Regresión encontrada y corregida antes de desplegar: la instantánea de la cola no era estable para `useSyncExternalStore` (bucle infinito). Prueba en `tests/progress-queue.test.ts`.
+- **P2:**
+  - **Editor:** en «Sin confirmar», «Publicar» y «Guardar» quedan deshabilitados.
+  - **Foco:** si el origen de un diálogo era `BODY`, el foco vuelve al contenido principal.
+  - **Zoom:** mínimo 0,35 al abrir, para que los programas anchos quepan a 390 px.
+  - **Consejo `loop-direction`:** usa los valores del bloque («desde 0 hasta tamano … vueltas: tamano + 1») y ya no habla del JavaScript.
+  - **Ícono de los consejos:** `flex: none`.
+  - **Controles de zoom en español.**
+  - **Lector de pantalla:** la carga del área ya no desactiva los eventos de Blockly, así que el conteo de pilas anunciado coincide con lo que hay en pantalla.
+- **Seguridad (alerta de GitHub):**
+  - la configuración de Firebase sale del código (`.env.production`);
+  - la clave queda restringida por referente HTTP en Google Cloud (ADR-0005).

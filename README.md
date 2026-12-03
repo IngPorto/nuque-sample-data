@@ -16,7 +16,7 @@ npm run emulators                              # Auth 9099 y Firestore 8080, pro
 VITE_USE_EMULATORS=1 npm run dev               # app contra los emuladores
 npm test                                       # runtime y retos (soluciones de referencia en ES y EN)
 npm run test:rules                             # reglas de Firestore en el emulador
-npm run build                                  # tsc + vite build → dist/
+npm run build                                  # tsc + vite build → dist/ (necesita .env.production; ver .env.example)
 ```
 
 ## Despliegue

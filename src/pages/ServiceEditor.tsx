@@ -136,9 +136,9 @@ export default function ServiceEditor() {
         </div>
         <div className="workbench-actions">
           <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)}>{L('Ajustes', 'Settings')}</button>
-          <button className="btn btn-secondary btn-sm" onClick={() => { void persist() }} disabled={save === 'saved' || save === 'saving'} title="Ctrl+S" aria-label={L('Guardar (Ctrl+S)', 'Save (Ctrl+S)')}><SaveGlyph size={16} /> <span className="hide-sm">{L('Guardar', 'Save')}</span></button>
+          <button className="btn btn-secondary btn-sm" onClick={() => { void persist() }} disabled={save === 'saved' || save === 'saving' || (save === 'error' && pendingRef.current)} title="Ctrl+S" aria-label={L('Guardar (Ctrl+S)', 'Save (Ctrl+S)')}><SaveGlyph size={16} /> <span className="hide-sm">{L('Guardar', 'Save')}</span></button>
           {published && <Link className="btn btn-secondary btn-sm" to={publicPath} target="_blank" aria-label={L('Ver publicado (se abre en otra pestaña)', 'View published (opens in a new tab)')}><ExternalGlyph size={16} /> <span className="hide-sm">{L('Ver publicado', 'View published')}</span></Link>}
-          <button className="btn btn-primary btn-sm" onClick={publish} disabled={!online || save === 'saving' || (published && !hasUnpublished)} title={!online ? L('Sin conexión', 'Offline') : published && !hasUnpublished ? L('No hay cambios sin publicar', 'No unpublished changes') : undefined}>
+          <button className="btn btn-primary btn-sm" onClick={publish} disabled={!online || save === 'saving' || save === 'error' || (published && !hasUnpublished)} title={!online || save === 'error' ? L('Sin conexión confirmada: espera a que se guarde', 'Connection not confirmed: wait until it saves') : published && !hasUnpublished ? L('No hay cambios sin publicar', 'No unpublished changes') : undefined}>
             {!published ? L('Publicar', 'Publish') : hasUnpublished ? L('Publicar cambios', 'Publish changes') : L('Publicado', 'Published')}
           </button>
           {published && <button className="btn btn-ghost btn-sm hide-sm" onClick={() => setConfirmUnpublish(true)}>{L('Retirar', 'Unpublish')}</button>}

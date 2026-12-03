@@ -105,7 +105,8 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
-      const target = previous && previous.isConnected && !(previous as HTMLButtonElement).disabled ? previous : document.getElementById('contenido')
+      const usable = previous && previous !== document.body && previous.isConnected && !(previous as HTMLButtonElement).disabled
+      const target = usable ? previous : document.getElementById('contenido')
       target?.focus?.()
     }
   }, [open])

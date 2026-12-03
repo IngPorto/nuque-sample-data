@@ -28,7 +28,16 @@
 
 ## Configuración web
 
-`src/firebase/config.ts` contiene la configuración web del proyecto `sandbox-a806a`. **No es un secreto**: identifica el proyecto ante Google y viaja a cada navegador. La protección está en las reglas y en los proveedores habilitados. Con `VITE_USE_EMULATORS=1` se usa el proyecto ficticio `demo-nuque` de los emuladores.
+La configuración web del proyecto `sandbox-a806a` **no es un secreto**: identifica el proyecto ante Google y viaja a cada navegador dentro del JavaScript publicado. Lo que protege los datos son las reglas (ADR-0006) y los proveedores habilitados. Aun así:
+
+- **No se versiona.** Se lee de variables de entorno en el build (`.env.production`, fuera del repositorio; plantilla en `.env.example`). En diciembre de 2026, el escaneo de secretos de GitHub alertó sobre la clave en `src/firebase/config.ts` (commit `b4b3ef2`) y por eso salió del código.
+- **Está restringida en Google Cloud** («Browser key (auto created by Firebase)»):
+  - referentes HTTP `https://nuque-demo.web.app/*`, `https://nuque-demo.firebaseapp.com/*` y `https://sandbox-a806a.firebaseapp.com/*` (este último aloja el controlador de inicio de sesión de Auth);
+  - las 25 APIs de Firebase que trae por defecto.
+  - Comprobado: desde otro origen la API de Auth responde 403.
+- **No se rota.** Una clave nueva sería igual de pública, y el controlador de inicio de sesión de Firebase usa la clave asociada a la app web. Si algún día se rota, hay que actualizar `.env.production` y la configuración de la app en la consola, y probar el inicio de sesión con Google antes de borrar la anterior.
+
+Con `VITE_USE_EMULATORS=1` se usa el proyecto ficticio `demo-nuque` de los emuladores, sin clave real.
 
 ## Consecuencias
 

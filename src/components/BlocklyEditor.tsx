@@ -44,12 +44,15 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
       move: { scrollbars: true, drag: true, wheel: true },
     })
     ws.registerToolboxCategoryCallback('NQ_FREQUENT', () => frequentItems(cats) as never)
-    // La carga inicial no emite eventos: abrir un servicio no debe marcarlo como modificado.
-    Blockly.Events.disable()
-    try { loadInto(ws, stateRef.current) } catch { ws.clear() } finally { Blockly.Events.enable() }
+    // Los eventos de la carga inicial se ignoran (abrir no marca el servicio como modificado), pero no se
+    // desactivan: Blockly los necesita para actualizar lo que anuncia el lector de pantalla («1 pila de bloques»).
+    // Blockly despacha sus eventos en un setTimeout(0) agendado durante la carga, antes que el nuestro.
+    let loading = true
+    try { loadInto(ws, stateRef.current) } catch { ws.clear() }
+    setTimeout(() => { loading = false }, 0)
 
     const listener = (e: Blockly.Events.Abstract) => {
-      if (e.isUiEvent) return
+      if (e.isUiEvent || loading) return
       if (e.type === Blockly.Events.BLOCK_CREATE && !ws.isDragging?.()) {
         const id = (e as Blockly.Events.BlockCreate).blockId
         const created = id ? ws.getBlockById(id) : null
@@ -73,7 +76,7 @@ export function BlocklyEditor({ lang, categories, initial, onChange, onReady, la
       ws.zoomToFit()
       ws.setScale(ws.scale * 0.8) // margen: que no quede debajo de los controles de zoom ni de la papelera
       if (ws.scale > 0.9) ws.setScale(0.9)
-      if (ws.scale < 0.5) ws.setScale(0.5)
+      if (ws.scale < 0.35) ws.setScale(0.35)
       ws.scrollCenter()
     })
     readyRef.current?.(ws)

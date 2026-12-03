@@ -25,7 +25,10 @@ describe('ciclo «contar con» de la captura', () => {
   it('el consejo señala el bloque que cambia i dentro del ciclo', () => {
     const ws = new Blockly.Workspace()
     loadInto(ws, program(0, true))
-    expect(analyze(ws).map(a => a.code)).toContain('loop-var-modified')
+    const advice = analyze(ws)
+    expect(advice.map(a => a.code)).toContain('loop-var-modified')
+    // el consejo de dirección trae los valores del bloque para explicar «desde 0 hasta tamano» = tamano + 1 vueltas
+    expect(advice.find(a => a.code === 'loop-direction')?.detail).toEqual({ from: '0', to: 'tamano' })
     ws.dispose()
   })
   it('«contar con» cuenta hacia atrás si el inicio supera al final: desde 1 hasta 0 da 2 vueltas (1 y 0)', () => {

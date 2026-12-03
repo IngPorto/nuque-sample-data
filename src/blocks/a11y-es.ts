@@ -35,7 +35,6 @@ export const BLOCKLY_A11Y_ES: Record<string, string> = {
   BLOCK_LABEL_HAS_INPUT: 'tiene una entrada',
   BLOCK_LABEL_HAS_INPUTS: 'tiene entradas',
   BLOCK_LABEL_REPLACEABLE: 'reemplazable',
-  BLOCK_LABEL_STACK_BLOCKS: '%1 bloques en la pila',
   BLOCK_LABEL_STATEMENT: 'instrucción',
   BLOCK_LABEL_TOOLBOX_CATEGORY: 'categoría %1',
   BLOCK_LABEL_VALUE: 'valor',
@@ -108,4 +107,9 @@ export const BLOCKLY_A11Y_ES: Record<string, string> = {
   WORKSPACE_LABEL_MUTATOR_WORKSPACE: 'Área del editor de bloque',
   WORKSPACE_LABEL_PLAIN: 'Área de bloques.',
   WORKSPACE_ROLEDESCRIPTION: 'área de trabajo',
+  ZOOM_IN: 'Acercar',
+  ZOOM_OUT: 'Alejar',
+  RESET_ZOOM: 'Restablecer el zoom',
+  ZOOM_TO_FIT_ARIA_LABEL: 'Ajustar el zoom al contenido',
+  BLOCK_LABEL_STACK_BLOCKS: '%1 bloques en la pila',
 }
