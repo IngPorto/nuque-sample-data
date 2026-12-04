@@ -140,5 +140,67 @@ service cloud.firestore {
         }
       }
     }
+
+    // Bloque de Personal Brand Studio (repositorio IngPorto/personal-brand-studio). Comparte esta base
+    // (default) con Nuque en el plan Spark: si Nuque despliega sus reglas sin este bloque, PBS deja de
+    // funcionar. Se mantiene igual al de PBS; para cambiarlo, edita firestore.pbs.rules allá.
+    // >>> PBS (generado por scripts/compose-rules.mjs)
+    // ───────── Personal Brand Studio (docs/adr/0009) ─────────
+    // Multi-tenant por ruta: todo lo de una persona vive en pbs/{uid}/… y solo
+    // su dueño (cuenta de Google, no anónima) lo lee o lo escribe. Nada fuera
+    // de pbs/ pertenece a PBS: el resto de colecciones son de Nuque.
+    function pbsOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function pbsIn() { return request.resource.data; }
+
+    match /pbs/{uid} {
+      allow read, delete: if pbsOwner(uid);
+      allow create, update: if pbsOwner(uid) && pbsIn().size() <= 20;
+
+      match /articulos/{slug} {
+        allow read, delete: if pbsOwner(uid);
+        allow create, update: if pbsOwner(uid)
+          && slug.size() <= 80
+          && slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+          && pbsIn().size() <= 40;
+
+        match /docs/{doc} {
+          allow read, delete: if pbsOwner(uid);
+          allow create, update: if pbsOwner(uid)
+            && doc in ['evidencia', 'esquema', 'borrador_es', 'borrador_en', 'social_linkedin', 'social_x']
+            && pbsIn().keys().hasOnly(['content', 'actualizado'])
+            && pbsIn().content is string && pbsIn().content.size() <= 400000
+            && pbsIn().actualizado is int;
+        }
+
+        match /archivos/{id} {
+          allow read, delete: if pbsOwner(uid);
+          allow create, update: if pbsOwner(uid)
+            && pbsIn().keys().hasOnly(['formato', 'data', 'actualizado'])
+            && pbsIn().formato == 'svg'
+            && pbsIn().data is string && pbsIn().data.size() <= 900000;
+        }
+
+        match /{col}/{id} {
+          allow read, delete: if pbsOwner(uid) && col in ['chat', 'comentarios', 'propuestas', 'medios', 'historial'];
+          allow create, update: if pbsOwner(uid)
+            && col in ['chat', 'comentarios', 'propuestas', 'medios', 'historial']
+            && pbsIn().size() <= 30;
+        }
+      }
+
+      match /contexto/{id} {
+        allow read, delete: if pbsOwner(uid);
+        allow create, update: if pbsOwner(uid)
+          && pbsIn().keys().hasOnly(['titulo', 'contenido', 'actualizado'])
+          && pbsIn().titulo is string && pbsIn().titulo.size() >= 1 && pbsIn().titulo.size() <= 120
+          && pbsIn().contenido is string && pbsIn().contenido.size() <= 200000
+          && pbsIn().actualizado is int;
+      }
+    }
+    // <<< PBS
   }
 }
